@@ -37,7 +37,8 @@ default, reorderable/removable by admin. Spotify's own queue is only ever used t
 **at most one** track, fed just in time:
 
 1. Poll `GET /me/player` (~1 s while playing).
-2. When the current track has **≤ ~8 s left** and the head of Up Next is a Spotify
+2. When the current track has **≤ ~30 s left** (was 8 s; players commit to the next
+   playlist song earlier than that) and the head of Up Next is a Spotify
    track → `POST /me/player/queue` with it and mark it "handed off". Spotify plays it
    gaplessly, then naturally falls back to the playlist context — exactly the
    "return to the playlist" behaviour, for free.

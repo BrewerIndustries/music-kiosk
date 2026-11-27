@@ -494,6 +494,12 @@ async function tickBody() {
       for (const a of decision.actions) {
         if (a.type === "enqueue") {
           await handOff(a.id, a.uri);
+        } else if (a.type === "catchUp") {
+          // The playlist slipped in ahead of a request: skip to the request.
+          if (a.enqueue) await handOff(a.id, a.uri);
+          await api("POST", "/me/player/next");
+          s.upcomingStale = true;
+          s.burstUntil = Date.now() + BURST_MS;
         } else if (a.type === "started" || a.type === "lost") {
           setStatus(a.id, "played");
         } else if (a.type === "pauseForClip") {

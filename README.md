@@ -44,8 +44,12 @@ It's a responsive web app: every feature works on a **laptop, iPad, or phone**. 
 - **The kiosk owns the queue.** Spotify's queue is append-only (no insert-at-front,
   reorder, or remove) and can't play local files, so Up Next lives in SQLite. The
   engine ([src/lib/engine.ts](src/lib/engine.ts), run by the Durable Object alarm) polls `/me/player` and hands Spotify
-  **one** track ~8 s before the current one ends; Spotify plays it gaplessly and then
-  falls back to the playlist on its own. Decision logic is pure and unit-tested
+  **one** track ~30 s before the current one ends; Spotify plays it gaplessly and then
+  falls back to the playlist on its own. (It was ~8 s until 2026-11-26: TV/phone
+  players with crossfade or gapless preload had already lined up the next playlist
+  song by then, so requests only played on ⏭.) Safety net: if a song ends on its own
+  and the playlist's next song starts anyway, the engine skips to the request within
+  the new song's first 15 s (`catchUp`). Decision logic is pure and unit-tested
   ([src/lib/engine-core.ts](src/lib/engine-core.ts)).
 - **Queued clips:** the engine pauses Spotify ~1.5 s before the track ends; the
   kiosk tab that is the *audio host* plays the clip and reports back; the engine
@@ -275,6 +279,11 @@ v3 enabled; secrets `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, redirect URIs
 `https://musickiosk.dabrewer.dev/api/youtube/callback` and
 `http://127.0.0.1:8787/api/youtube/callback`. Set the consent screen to **In
 production** — in *Testing*, Google expires refresh tokens after 7 days.
+
+**TV performance (2026-11-26):** the snow rests in place (no falling animation), the
+lights and sparkles animate opacity only, the TV page no longer renders a second
+snow layer, its album-art backdrop dropped `mix-blend-mode` (it forced a full-screen
+re-composite every frame), and the candy-cane progress bar no longer scrolls.
 
 **Deploy gotcha:** after `wrangler deploy` the Worker updates at once, but the Durable
 Object (all of `/api`) can keep serving the previous code for a few minutes.

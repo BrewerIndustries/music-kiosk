@@ -4,7 +4,6 @@
 // the QR code guests scan to request a song. Read-only; polls /api/tv.
 import { useEffect, useState } from "react";
 import { fmtTime } from "@/lib/client";
-import { Christmas } from "./Christmas";
 import { TvVideo } from "./TvVideo";
 
 type Song = { title: string; subtitle: string; art: string | null; requestedBy: string | null };
@@ -92,7 +91,7 @@ export function TvScreen() {
   }, [code]);
 
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 500);
+    const t = setInterval(() => setNow(Date.now()), 1000); // the clock ticks in seconds anyway
     return () => clearInterval(t);
   }, []);
 
@@ -162,7 +161,7 @@ export function TvScreen() {
               <h1 className="tv-title mt-[1.2vh] line-clamp-2 text-[6vh] font-bold leading-[1.05]">{np.title}</h1>
               <p className="mt-[0.8vh] truncate text-[3.2vh] text-[#cfe3d5]">{np.subtitle}</p>
               <div className="tv-track mt-[2.4vh] h-[1.4vh] w-full overflow-hidden rounded-full">
-                <div className="tv-candy h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%` }} />
+                <div className="tv-candy h-full rounded-full transition-[width] duration-1000 ease-linear" style={{ width: `${pct}%` }} />
               </div>
               <div className="mt-[0.8vh] flex justify-between text-[2vh] tabular-nums text-muted">
                 <span>{fmtTime(progress)}</span>
@@ -233,7 +232,6 @@ function Shell({ art, children }: { art?: string | null; children: React.ReactNo
       <div className="tv-vignette absolute inset-0" />
       <div className="tv-garland tv-garland-top" aria-hidden />
       <div className="tv-garland tv-garland-bottom" aria-hidden />
-      <Christmas />
       <div className="relative h-full">{children}</div>
     </div>
   );

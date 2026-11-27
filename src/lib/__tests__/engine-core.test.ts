@@ -118,4 +118,35 @@ describe("decide", () => {
     ]);
     expect(all[0].delayMs).toBeGreaterThan(all[1].delayMs);
   });
+
+  it("cuts to the request when the playlist's next song starts instead (natural end)", () => {
+    const { all, mem } = run([
+      [pb("A", 200_000 - 40_000), track("x")],
+      [pb("A", 199_000), null], // (head hidden: simulate a request added too late to hand off)
+      [pb("B", 1200), track("x")],
+    ]);
+    expect(all[2].actions).toEqual([{ type: "catchUp", id: "x", uri: "spotify:track:x", enqueue: true }]);
+    expect(mem.handoff?.id).toBe("x");
+  });
+
+  it("skips to an already-handed-off request when Spotify played the playlist song first", () => {
+    const { all, mem } = run([
+      [pb("A", 200_000 - HANDOFF_MS), track("x")], // enqueue x
+      [pb("A", 199_000), track("y")],
+      [pb("B", 800), track("y")], // Spotify had B lined up already
+      [pb("spotify:track:x", 500), track("y")],
+    ]);
+    expect(all[0].actions).toEqual([{ type: "enqueue", id: "x", uri: "spotify:track:x" }]);
+    expect(all[2].actions).toEqual([{ type: "catchUp", id: "x", uri: "spotify:track:x", enqueue: false }]);
+    expect(all[3].actions).toEqual([{ type: "started", id: "x" }]);
+    expect(mem.nowPlayingId).toBe("x");
+  });
+
+  it("does not cut in after a mid-song skip", () => {
+    const { all } = run([
+      [pb("A", 60_000), track("x")],
+      [pb("B", 1000), track("x")],
+    ]);
+    expect(all[1].actions).toEqual([]);
+  });
 });
