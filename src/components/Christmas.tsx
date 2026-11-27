@@ -1,7 +1,7 @@
 // Over-the-top Christmas dressing: a twinkling string of lights along the top,
-// snowflakes resting across the screen, and glinting gold sparkles. The snow is
-// still (falling snow made TV browsers lag); the only animation left is opacity,
-// which the GPU handles without repainting. pointer-events off so it never blocks a
+// falling snowflakes, and glinting gold sparkles. Everything animates transform or
+// opacity only, which the GPU handles without repainting (kept light for TVs: 30
+// flakes, no filters). pointer-events off so it never blocks a
 // tap; stills itself for prefers-reduced-motion.
 
 // Deterministic "random" so server and client render the same flakes.
@@ -13,12 +13,14 @@ function rand(i: number, salt: number) {
 const BULBS = ["#e23a4b", "#f6d27a", "#3fbf6f", "#4aa8ff", "#f6d27a"];
 
 export function Christmas() {
-  const flakes = Array.from({ length: 40 }, (_, i) => ({
+  const flakes = Array.from({ length: 30 }, (_, i) => ({
     left: rand(i, 1) * 100,
-    top: rand(i, 3) * 100,
     size: 9 + rand(i, 2) * 11,
-    opacity: 0.3 + rand(i, 6) * 0.45,
-    spin: rand(i, 12) * 60,
+    dur: 10 + rand(i, 3) * 12,
+    delay: -rand(i, 4) * 22,
+    drift: (rand(i, 5) - 0.5) * 80,
+    opacity: 0.4 + rand(i, 6) * 0.45,
+    spin: (rand(i, 12) - 0.5) * 360,
   }));
   const sparkles = Array.from({ length: 18 }, (_, i) => ({
     left: rand(i, 7) * 100,
@@ -44,11 +46,13 @@ export function Christmas() {
           className="xmas-flake"
           style={{
             left: `${f.left}%`,
-            top: `${f.top}%`,
             width: f.size,
             height: f.size,
             opacity: f.opacity,
-            transform: `rotate(${f.spin}deg)`,
+            animationDuration: `${f.dur}s`,
+            animationDelay: `${f.delay}s`,
+            ["--drift" as string]: `${f.drift}px`,
+            ["--spin" as string]: `${f.spin}deg`,
           }}
         />
       ))}

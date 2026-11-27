@@ -280,8 +280,8 @@ v3 enabled; secrets `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, redirect URIs
 `http://127.0.0.1:8787/api/youtube/callback`. Set the consent screen to **In
 production** — in *Testing*, Google expires refresh tokens after 7 days.
 
-**TV performance (2026-11-26):** the snow rests in place (no falling animation), the
-lights and sparkles animate opacity only, the TV page no longer renders a second
+**TV performance (2026-11-26):** the snow falls again but lighter (30 flakes, transform
+only; it was briefly still while testing), the lights and sparkles animate opacity only, the TV page no longer renders a second
 snow layer, its album-art backdrop dropped `mix-blend-mode` (it forced a full-screen
 re-composite every frame), and the candy-cane progress bar no longer scrolls.
 
