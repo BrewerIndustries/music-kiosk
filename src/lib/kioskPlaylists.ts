@@ -148,7 +148,7 @@ export function resetCursor(playlistId: string) {
 // do-not-play); returns null if nothing is left.
 export function nextFromPlaylist(playlistId: string, skip: (i: KioskPlaylistItem) => boolean = () => false) {
   const pl = getKioskPlaylist(playlistId);
-  const items = playlistItems(playlistId).filter((i) => !skip(i));
+  const items = playlistItems(playlistId).filter((i) => i.kind === "track" && !skip(i)); // YouTube cut
   if (!pl || !items.length) return null;
   const c = readCursor(playlistId);
   let index: number;
@@ -167,7 +167,7 @@ export function nextFromPlaylist(playlistId: string, skip: (i: KioskPlaylistItem
 export function upcomingFromPlaylist(playlistId: string, n: number, skip: (i: KioskPlaylistItem) => boolean = () => false) {
   const pl = getKioskPlaylist(playlistId);
   if (!pl || pl.shuffle) return [];
-  const items = playlistItems(playlistId).filter((i) => !skip(i));
+  const items = playlistItems(playlistId).filter((i) => i.kind === "track" && !skip(i)); // YouTube cut
   if (!items.length) return [];
   const c = readCursor(playlistId);
   const out: KioskPlaylistItem[] = [];

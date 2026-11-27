@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isBlocked } from "@/lib/settings";
 import { addItem, clearQueue, upNext, type NewItem } from "@/lib/queue";
-import { videoIdOf } from "@/lib/youtube";
 import { playNow, poke } from "@/lib/engine";
 import { adminRoute } from "@/lib/auth";
 
@@ -41,8 +40,8 @@ function parseItem(b: Record<string, unknown>): NewItem | string {
   const str = (v: unknown) => (typeof v === "string" ? v : null);
   if (b.kind === "track" && !str(b.uri)?.startsWith("spotify:track:")) return "track needs a spotify:track: uri";
   if (b.kind === "clip" && !str(b.clipKey)) return "clip needs a clipKey";
-  if (b.kind === "youtube" && !videoIdOf(str(b.uri))) return "youtube needs a youtube:video: uri";
-  if (b.kind !== "track" && b.kind !== "clip" && b.kind !== "youtube") return "bad kind";
+  if (b.kind === "youtube") return "YouTube is turned off (Spotify and Soundboard only)";
+  if (b.kind !== "track" && b.kind !== "clip") return "bad kind";
   if (b.kind !== "clip" && isBlocked({ uri: str(b.uri), subtitle: str(b.subtitle) }))
     return `“${str(b.title) ?? "That song"}” is on the do-not-play list (Settings ▸ Do not play)`;
   return {

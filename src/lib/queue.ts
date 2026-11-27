@@ -233,3 +233,9 @@ export function clearBackdropItems() {
   db().prepare(`DELETE FROM queue WHERE source = 'backdrop' AND status = 'queued'`).run();
 }
 
+// YouTube was cut (2026-11-26): mark a YouTube song in progress as played and drop
+// any still waiting, so nothing tries to play one.
+export function dropYouTubeItems() {
+  db().prepare(`UPDATE queue SET status = 'played' WHERE kind = 'youtube' AND status = 'handed_off'`).run();
+  db().prepare(`DELETE FROM queue WHERE kind = 'youtube' AND status IN ('queued','pending','rejected')`).run();
+}

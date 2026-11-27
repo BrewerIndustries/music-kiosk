@@ -280,10 +280,26 @@ v3 enabled; secrets `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, redirect URIs
 `http://127.0.0.1:8787/api/youtube/callback`. Set the consent screen to **In
 production** — in *Testing*, Google expires refresh tokens after 7 days.
 
-**TV performance (2026-11-26):** the snow falls again but lighter (30 flakes, transform
-only; it was briefly still while testing), the lights and sparkles animate opacity only, the TV page no longer renders a second
+**TV performance (2026-11-26):** the Christmas layer is six GPU layers: snow is two
+tiled sheets (far + near) that each slide down one tile and loop, and the lights and
+sparkles are two groups each that swap brightness back and forth (no per-bulb or
+per-flake animation), the lights and sparkles animate opacity only, the TV page no longer renders a second
 snow layer, its album-art backdrop dropped `mix-blend-mode` (it forced a full-screen
 re-composite every frame), and the candy-cane progress bar no longer scrolls.
+
+**YouTube cut (2026-11-26):** the kiosk is Spotify + Soundboard only. The YouTube UI
+(search tab, Settings section, kiosk-playlist import, the kiosk's player stage, the TV's
+muted video) and `/api/youtube/*` are gone; `/api/queue` and kiosk playlists refuse
+YouTube songs; the backdrop feeder skips any YouTube rows still in a kiosk playlist;
+and the engine drops leftover YouTube items from Up Next when it starts. The engine's
+YouTube branches (`lib/youtube.ts`, `lib/youtubePlayer.ts`, clip handling) are left in
+place but are unreachable: ripping them out of the engine right before the wedding
+was not worth the risk.
+
+**Playlist end:** a Spotify backdrop playlist loops (`startPlaylist` sets repeat =
+context), and the engine turns repeat back on (at most once a minute) whenever the
+backdrop playlist is playing with repeat off, since resuming, "back to the playlist's
+place" or the Spotify app can drop it. Kiosk playlists loop by themselves.
 
 **Deploy gotcha:** after `wrangler deploy` the Worker updates at once, but the Durable
 Object (all of `/api`) can keep serving the previous code for a few minutes.

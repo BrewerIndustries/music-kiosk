@@ -13,7 +13,6 @@ import {
 } from "@/lib/kioskPlaylists";
 import { getSettings } from "@/lib/settings";
 import { api, SpotifyError, summarize, type SpTrack } from "@/lib/spotify";
-import { videoIdOf, ytPlaylistItems } from "@/lib/youtube";
 import { poke } from "@/lib/engine";
 
 export const dynamic = "force-dynamic";
@@ -52,11 +51,6 @@ export function PATCH(req: NextRequest, ctx: Ctx) {
     if (mv?.itemId && (mv.dir === "up" || mv.dir === "down" || mv.dir === "top")) moveInKioskPlaylist(id, mv.itemId, mv.dir);
     const imp = b.importFrom as { source?: string; uri?: string; id?: string } | undefined;
     if (imp?.source === "spotify" && imp.uri) added = addToKioskPlaylist(id, await spotifyPlaylistSongs(imp.uri));
-    if (imp?.source === "youtube" && imp.id)
-      added = addToKioskPlaylist(
-        id,
-        (await ytPlaylistItems(imp.id)).map((v) => ({ kind: "youtube" as const, uri: v.uri, title: v.title, subtitle: v.subtitle, art: v.art, durationMs: v.durationMs })),
-      );
     if (kioskPlaylistId(getSettings().playlistUri) === id) poke(); // the backdrop's "next up" may have changed
     return NextResponse.json({ playlist: getKioskPlaylist(id), items: playlistItems(id), added });
   });
@@ -77,9 +71,8 @@ function cleanSong(x: unknown): NewSong | null {
   const o = x as Record<string, unknown>;
   const str = (v: unknown) => (typeof v === "string" ? v : "");
   const uri = str(o?.uri);
-  const kind = o?.kind === "youtube" ? "youtube" : o?.kind === "track" ? "track" : null;
+  const kind = o?.kind === "track" ? "track" : null; // YouTube cut 2026-11-26
   if (kind === "track" && !/^spotify:track:[A-Za-z0-9]{22}$/.test(uri)) return null;
-  if (kind === "youtube" && !videoIdOf(uri)) return null;
   if (!kind) return null;
   return {
     kind,

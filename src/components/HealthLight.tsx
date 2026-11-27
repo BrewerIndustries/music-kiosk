@@ -29,12 +29,10 @@ function checks(
   else if (state.error) out.push({ name: "Spotify", level: "bad", detail: state.error });
   else if (pb?.isPlaying && age !== null && age > STALE_MS)
     out.push({ name: "Spotify", level: "warn", detail: `No word from Spotify for ${Math.round(age / 1000)} s` });
-  else out.push({ name: "Spotify", level: "ok", detail: pb?.isPlaying ? "Playing" : state.youtubeNow ? "Waiting for YouTube" : "Connected" });
+  else out.push({ name: "Spotify", level: "ok", detail: pb?.isPlaying ? "Playing" : "Connected" });
 
   const dev = pb?.device;
-  if (state.youtubeNow) {
-    // Spotify waits paused (and may drop its player) during a YouTube song: fine.
-  } else if (!dev) out.push({ name: "Player", level: "warn", detail: "No Spotify player active — press ▶ or pick one" });
+  if (!dev) out.push({ name: "Player", level: "warn", detail: "No Spotify player active — press ▶ or pick one" });
   else out.push({ name: "Player", level: "ok", detail: `${dev.name}${dev.volume_percent != null ? ` · volume ${dev.volume_percent}%` : ""}` });
 
   if (sdk.supported)
@@ -48,16 +46,9 @@ function checks(
 
   out.push(
     state.audioHostAlive
-      ? { name: "Sounds & YouTube screen", level: "ok", detail: state.isAudioHost ? "This screen" : "Another kiosk screen" }
-      : { name: "Sounds & YouTube screen", level: "warn", detail: "No kiosk screen is playing queued clips / YouTube — Settings ▸ Sounds ▸ Use this device" },
+      ? { name: "Sounds screen", level: "ok", detail: state.isAudioHost ? "This screen" : "Another kiosk screen" }
+      : { name: "Sounds screen", level: "warn", detail: "No kiosk screen is playing queued clips — Settings ▸ Sounds ▸ Use this device" },
   );
-
-  if (state.settings?.youtubeEnabled)
-    out.push(
-      state.youtube?.connected
-        ? { name: "YouTube", level: "ok", detail: state.youtubeNow ? `Playing “${state.youtubeNow.title}”` : "Connected" }
-        : { name: "YouTube", level: "warn", detail: "Switched on but not connected — Settings ▸ YouTube" },
-    );
 
   const recent = (state.errors ?? []).filter((e) => now - Date.parse(e.at) < RECENT_ERROR_MS);
   out.push(

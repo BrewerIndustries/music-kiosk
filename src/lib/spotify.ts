@@ -174,6 +174,7 @@ export type SpPlayback = {
   device: SpDevice;
   context: { uri: string } | null;
   shuffle_state: boolean;
+  repeat_state?: "off" | "track" | "context";
 };
 
 export type TrackSummary = {

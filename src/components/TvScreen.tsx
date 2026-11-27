@@ -4,7 +4,6 @@
 // the QR code guests scan to request a song. Read-only; polls /api/tv.
 import { useEffect, useState } from "react";
 import { fmtTime } from "@/lib/client";
-import { TvVideo } from "./TvVideo";
 
 type Song = { title: string; subtitle: string; art: string | null; requestedBy: string | null };
 type Tv = {
@@ -61,10 +60,8 @@ export function TvScreen() {
   useEffect(() => {
     if (!code) return;
     // /tv?code=demo: sample data, to see the look without live music.
-    // demo-youtube: the same with a YouTube song (its video plays muted).
-    if (code === "demo" || code === "demo-youtube") {
-      const np = code === "demo" ? DEMO.nowPlaying : { ...DEMO.nowPlaying!, source: "youtube" as const, videoId: "aAkMkVFwAoo", progressMs: 30_000 };
-      setTv({ ...DEMO, nowPlaying: np, fetchedAt: Date.now() });
+    if (code === "demo") {
+      setTv({ ...DEMO, fetchedAt: Date.now() });
       return;
     }
     let alive = true;
@@ -127,7 +124,7 @@ export function TvScreen() {
 
   return (
     <Shell art={np?.art ?? null}>
-      {tv && code !== "demo" && code !== "demo-youtube" && now - tv.fetchedAt > 10_000 && (
+      {tv && code !== "demo" && now - tv.fetchedAt > 10_000 && (
         // Lost touch with the kiosk: say so rather than freeze silently on the last song.
         <div className="absolute bottom-[1vh] left-[1vh] z-10 rounded-full bg-black/60 px-[1.4vh] py-[0.5vh] text-[1.6vh] text-[#cfe3d5]">
           ⟳ Reconnecting…
@@ -137,17 +134,9 @@ export function TvScreen() {
         {np ? (
           <div className="flex min-h-0 items-center gap-[5vw]">
             <div className="relative shrink-0">
-              {np.source === "youtube" && np.videoId ? (
-                // A YouTube song: its video, muted and in step with the kiosk screen.
-                <div className="tv-art relative aspect-video h-[44vh] overflow-hidden rounded-[2vh] bg-black">
-                  {np.art && <img src={np.art} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-                  <TvVideo videoId={np.videoId} positionMs={progress} playing={np.isPlaying} />
-                </div>
-              ) : (
-                <div className="tv-art relative aspect-square h-[52vh] overflow-hidden rounded-[2vh]">
-                  {np.art ? <img src={np.art} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center bg-card text-[16vh]">🎄</div>}
-                </div>
-              )}
+              <div className="tv-art relative aspect-square h-[52vh] overflow-hidden rounded-[2vh]">
+                {np.art ? <img src={np.art} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center bg-card text-[16vh]">🎄</div>}
+              </div>
               {/* a bow on the present */}
               <div className="tv-bow" aria-hidden>🎀</div>
               <div className="tv-holly tv-holly-l" aria-hidden />
@@ -156,7 +145,6 @@ export function TvScreen() {
             <div className="min-w-0 flex-1">
               <div className="festive tv-glow text-[3.6vh] leading-none text-gold">
                 {np.isPlaying ? "✨ Now playing ✨" : "⏸ Paused"}
-                {np.source === "youtube" && <span className="ml-3 rounded bg-red-600/80 px-2 py-0.5 text-[1.6vh] tracking-normal text-white">YouTube</span>}
               </div>
               <h1 className="tv-title mt-[1.2vh] line-clamp-2 text-[6vh] font-bold leading-[1.05]">{np.title}</h1>
               <p className="mt-[0.8vh] truncate text-[3.2vh] text-[#cfe3d5]">{np.subtitle}</p>

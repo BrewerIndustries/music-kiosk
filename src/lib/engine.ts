@@ -5,7 +5,7 @@ import { api, getPlayback, isConnected, summarize, SpotifyError, type SpPlayback
 import { CLIP_CUT_MS, decide, initialMemory, type Memory } from "./engine-core";
 import { logError, recentErrors } from "./log";
 import { getSettings, isBlocked, updateSettings } from "./settings";
-import { addItem, clearBackdropItems, getItem, head, moveToFront, playsInBrowser, setStatus, upNext, type QueueItem } from "./queue";
+import { addItem, clearBackdropItems, dropYouTubeItems, getItem, head, moveToFront, playsInBrowser, setStatus, upNext, type QueueItem } from "./queue";
 import { kioskPlaylistId, nextFromPlaylist, resetCursor, upcomingFromPlaylist, type KioskPlaylistItem } from "./kioskPlaylists";
 import { getSetting, setSetting } from "./db";
 import { notePlayed, notePlaying, playHistory } from "./history";
@@ -66,6 +66,7 @@ type EngineState = {
   // replay from Previously played) is played out of turn, so once Up Next runs dry
   // the music goes back here instead of to whatever followed the replayed song.
   returnTo: { context: string; uri: string } | null;
+  repeatFixAt?: number;
 };
 
 const g = globalThis as unknown as { _kioskEngine?: EngineState; _kioskTick?: () => Promise<void> };
@@ -116,6 +117,9 @@ export function ensureEngine() {
   const s = state();
   if (s.started) return;
   s.started = true;
+  // YouTube was cut (2026-11-26): drop any YouTube songs left in Up Next.
+  dropYouTubeItems();
+  setSetting(YT_CLIP, null);
   recoverAfterRestart();
   schedule(0);
 }
@@ -468,6 +472,24 @@ async function tickBody() {
           s.skippedBlocked = s.playback.item.uri;
           await api("POST", "/me/player/next").catch((e) => logError("engine", e, "skipping a do-not-play song"));
         }
+      }
+
+      // The backdrop Spotify playlist must loop (startPlaylist sets that, but resuming,
+      // "back to the playlist's place" or the Spotify app can leave repeat off, and
+      // then the music simply stops at the playlist's last song).
+      const ctx = s.playback?.context?.uri ?? null;
+      if (
+        s.playback?.is_playing &&
+        ctx?.startsWith("spotify:playlist:") &&
+        ctx === getSettings().playlistUri &&
+        s.playback.repeat_state !== undefined &&
+        s.playback.repeat_state !== "context" &&
+        Date.now() - (s.repeatFixAt ?? 0) > 60_000
+      ) {
+        s.repeatFixAt = Date.now();
+        await api("PUT", "/me/player/repeat", undefined, { state: "context" }).catch((e) =>
+          logError("engine", e, "turning playlist repeat back on"),
+        );
       }
 
       feedBackdrop();

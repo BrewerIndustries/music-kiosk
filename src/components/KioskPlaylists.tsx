@@ -96,10 +96,10 @@ export function KioskPlaylistsSection({ state, notify }: { state: KioskState; no
 
   return (
     <section className="card space-y-3 p-4 text-sm">
-      <h2 className="section-title">Kiosk playlists (Spotify + YouTube)</h2>
+      <h2 className="section-title">Kiosk playlists</h2>
       <p className="text-xs text-muted">
-        Mix Spotify and YouTube songs in one playlist and use it as the backdrop. Add songs with ＋☰ on any search
-        result, or import a whole Spotify or YouTube playlist. YouTube songs play on the kiosk screen while Spotify waits.
+        The kiosk&rsquo;s own playlists, usable as the backdrop. Add songs with ＋☰ on any search result, or import a
+        whole Spotify playlist.
       </p>
       {list?.map((p) => (
         <div key={p.id} className="rounded-lg bg-bg">
@@ -109,7 +109,7 @@ export function KioskPlaylistsSection({ state, notify }: { state: KioskState; no
               {backdrop === kioskUri(p.id) && <span className="ml-2 text-xs text-accent">backdrop</span>}
             </span>
             <span className="text-xs text-muted">
-              {p.count} songs{p.youtube ? ` · ${p.youtube} YouTube` : ""}
+              {p.count} songs
               {p.shuffle ? " · 🔀" : ""}
             </span>
             <span className="text-muted">{openId === p.id ? "▴" : "▾"}</span>
@@ -135,7 +135,6 @@ function Editor({ id, state, notify, onClose }: { id: string; state: KioskState;
   const [pl, setPl] = useState<KioskPlaylist | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [importing, setImporting] = useState<null | "spotify" | "youtube" | "busy">(null);
-  const [ytLists, setYtLists] = useState<{ id: string; title: string; count: number }[] | null>(null);
   const backdrop = state.settings?.playlistUri === kioskUri(id);
 
   const apply = (r: { playlist: KioskPlaylist; items: Item[]; added?: number }) => {
@@ -162,12 +161,6 @@ function Editor({ id, state, notify, onClose }: { id: string; state: KioskState;
       .catch((e) => notify(e.message))
       .finally(() => setImporting(null));
   };
-  useEffect(() => {
-    if (importing !== "youtube" || ytLists) return;
-    call<{ playlists: { id: string; title: string; count: number }[] }>("GET", "/api/youtube/playlists")
-      .then((r) => setYtLists(r.playlists))
-      .catch((e) => notify(e.message));
-  }, [importing, ytLists, notify]);
 
   if (!pl) return <p className="px-3 pb-3 text-xs text-muted">Loading…</p>;
   return (
@@ -203,11 +196,6 @@ function Editor({ id, state, notify, onClose }: { id: string; state: KioskState;
         <button className="btn" onClick={() => setImporting(importing === "spotify" ? null : "spotify")}>
           Import Spotify playlist
         </button>
-        {state.youtube?.connected && (
-          <button className="btn" onClick={() => setImporting(importing === "youtube" ? null : "youtube")}>
-            Import YouTube playlist
-          </button>
-        )}
         <button
           className="btn"
           onClick={() =>
@@ -227,21 +215,9 @@ function Editor({ id, state, notify, onClose }: { id: string; state: KioskState;
       {importing === "spotify" && (
         <PlaylistPicker currentUri={null} notify={notify} spotifyOnly maxHeight="max-h-60" onPick={(uri) => doImport({ source: "spotify", uri })} />
       )}
-      {importing === "youtube" && (
-        <ul className="max-h-60 space-y-0.5 overflow-y-auto">
-          {ytLists === null && <li className="text-xs text-muted">Loading your YouTube playlists…</li>}
-          {ytLists?.map((y) => (
-            <li key={y.id}>
-              <button className="w-full truncate rounded px-2 py-1.5 text-left hover:bg-line/50" onClick={() => doImport({ source: "youtube", id: y.id })}>
-                {y.title} <span className="text-xs text-muted">· {y.count}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
       {items.length === 0 ? (
         <p className="rounded-lg border border-dashed border-line px-3 py-2 text-xs text-muted">
-          Empty. Add songs with ＋☰ on a search result (Spotify or YouTube tab), or import a playlist.
+          Empty. Add songs with ＋☰ on a search result, or import a Spotify playlist.
         </p>
       ) : (
         <ol className="max-h-80 space-y-0.5 overflow-y-auto">
