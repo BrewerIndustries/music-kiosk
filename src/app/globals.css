@@ -490,3 +490,7 @@ button:disabled { cursor: default; opacity: 0.35; }
 @media (prefers-reduced-motion: reduce) {
   .nice-dice-rolling .nice-die, .nice-confetti, .nice-reveal-naughty { animation: none; }
 }
+
+/* Full-screen "Vote for Madi" QR (src/components/VoteQr.tsx). */
+.vote-screen { background: radial-gradient(ellipse at top, #1b6b43, #0b3a22 60%, #06261a); cursor: pointer; }
+.vote-title { font-size: clamp(40px, 10vmin, 120px); line-height: 1; text-shadow: 0 0 24px rgba(246, 210, 122, 0.45); }

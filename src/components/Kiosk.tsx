@@ -13,6 +13,7 @@ import { SettingsPanel } from "./SettingsPanel";
 import type { KioskState } from "./types";
 import { SignIn } from "./Account";
 import { NiceTicker } from "./NiceTicker";
+import { VoteQrButton } from "./VoteQr";
 
 type Tab = "queue" | "search" | "sounds" | "guests" | "settings";
 
@@ -270,19 +271,22 @@ export function Kiosk({ envLabel }: { envLabel: string | null }) {
           <div className="festive text-2xl">🎄 Music Kiosk 🎅</div>
           <HealthLight state={state} offline={offline} sdk={sdk} />
         </div>
-        <nav className="hidden gap-1 sm:flex">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`tab ${t.mobileOnly ? "lg:hidden" : ""} ${tab === t.id ? "tab-on" : ""}`}
-            >
-              {t.label}
-              {t.id === "queue" && queueCount > 0 && <span className="badge">{queueCount}</span>}
-              {t.id === "guests" && pendingCount > 0 && <span className="badge">{pendingCount}</span>}
-            </button>
-          ))}
-        </nav>
+        <div className="flex items-center gap-2">
+          <nav className="hidden gap-1 sm:flex">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className={`tab ${t.mobileOnly ? "lg:hidden" : ""} ${tab === t.id ? "tab-on" : ""}`}
+              >
+                {t.label}
+                {t.id === "queue" && queueCount > 0 && <span className="badge">{queueCount}</span>}
+                {t.id === "guests" && pendingCount > 0 && <span className="badge">{pendingCount}</span>}
+              </button>
+            ))}
+          </nav>
+          <VoteQrButton />
+        </div>
       </header>
 
       <main className={`mx-auto grid w-full max-w-7xl flex-1 gap-4 px-4 ${ticker ? "pb-36 sm:pb-16" : "pb-24 sm:pb-8"} pt-4 sm:px-6 lg:grid-cols-[minmax(340px,420px)_1fr]`}>
