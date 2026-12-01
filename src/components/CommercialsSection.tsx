@@ -14,7 +14,7 @@ type Commercial = {
   on: boolean;
   from?: string | null;
   until?: string | null;
-  live: boolean; // inside its scheduled times right now
+  live?: boolean; // inside its scheduled times right now (missing from an older server)
 };
 type Data = { list: Commercial[]; everyMin: number; secs: number; showing: { id: string; until: number } | null };
 
@@ -191,7 +191,8 @@ function NumberField({ value, min, max, onSave }: { value: number; min: number; 
   );
 }
 
-const fmt = (t: string) => {
+const fmt = (t: string | null | undefined) => {
+  if (!t || !/^\d{1,2}:\d{2}$/.test(t)) return "";
   const [h, m] = t.split(":").map(Number);
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
@@ -201,12 +202,13 @@ function Status({ c }: { c: Commercial }) {
   let text: string;
   let tone = "text-muted";
   if (!c.on) text = "Switched off";
-  else if (c.live) {
+  else if (c.live !== false) {
     text = c.until ? `In rotation until ${fmt(c.until)}` : "In rotation";
     tone = "text-green-400";
   } else if (c.from && c.until) text = `Scheduled ${fmt(c.from)} – ${fmt(c.until)}`;
   else if (c.from) text = `Starts at ${fmt(c.from)}`;
-  else text = `Turned off at ${fmt(c.until!)}`;
+  else if (c.until) text = `Turned off at ${fmt(c.until)}`;
+  else text = "In rotation";
   return <div className={`mt-1 text-xs font-medium ${tone}`}>● {text}</div>;
 }
 
