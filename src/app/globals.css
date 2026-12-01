@@ -498,3 +498,22 @@ button:disabled { cursor: default; opacity: 0.35; }
 /* Full-screen "Vote for Madi" QR (src/components/VoteQr.tsx). */
 .vote-screen { background: radial-gradient(ellipse at top, #1b6b43, #0b3a22 60%, #06261a); cursor: pointer; }
 .vote-title { font-size: clamp(40px, 10vmin, 120px); line-height: 1; text-shadow: 0 0 24px rgba(246, 210, 122, 0.45); }
+
+/* TV commercials (TvScreen.tsx ▸ CommercialBreak). */
+.tv-ad {
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 40%, rgba(200, 32, 58, 0.55), transparent 70%),
+    radial-gradient(ellipse at center, #0f4a2c, #04180e 80%);
+  animation: tv-ad-in 0.6s ease-out both;
+}
+.tv-ad-tag { background: #a3152d; color: #fff; box-shadow: 0 0 0 0.3vh var(--gold); }
+.tv-ad-emoji { animation: tv-ad-bob 2.4s ease-in-out infinite; }
+.tv-ad-timer {
+  background: linear-gradient(90deg, var(--gold), #fff3c4);
+  transform-origin: left;
+  animation: tv-ad-timer linear forwards;
+}
+@keyframes tv-ad-in { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@keyframes tv-ad-bob { 50% { transform: translateY(-1.5vh) rotate(-4deg); } }
+@keyframes tv-ad-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .tv-ad, .tv-ad-emoji { animation: none; } }

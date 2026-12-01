@@ -25,7 +25,9 @@ type Tv = {
   request: { url: string; svg: string } | null;
   niceList?: NiceList | null;
   niceQr?: { url: string; svg: string } | null;
+  commercial?: Commercial | null;
 };
+type Commercial = { id: string; emoji: string; title: string; body: string; until: number };
 
 const POLL_MS = 2000;
 
@@ -77,8 +79,19 @@ export function TvScreen() {
   useEffect(() => {
     if (!code) return;
     // /tv?code=demo: sample data, to see the look without live music.
-    if (code === "demo") {
-      setTv({ ...DEMO, fetchedAt: Date.now() });
+    // /tv?code=demo-ad: the same, with a commercial on.
+    if (code === "demo" || code === "demo-ad") {
+      const commercial =
+        code === "demo-ad"
+          ? {
+              id: "demo",
+              emoji: "🍕",
+              title: "Late-night pizza at 9:30!",
+              body: "Hot pizza lands at 9:30 PM. Keep rolling those dice — fuel is on the way.",
+              until: Date.now() + 15_000,
+            }
+          : null;
+      setTv({ ...DEMO, commercial, fetchedAt: Date.now() });
       return;
     }
     let alive = true;
@@ -142,7 +155,7 @@ export function TvScreen() {
 
   return (
     <Shell art={np?.art ?? null}>
-      {tv && code !== "demo" && now - tv.fetchedAt > 10_000 && (
+      {tv && !code.startsWith("demo") && now - tv.fetchedAt > 10_000 && (
         // Lost touch with the kiosk: say so rather than freeze silently on the last song.
         <div className={`absolute left-[1vh] z-20 rounded-full ${ticker ? "bottom-[7vh]" : "bottom-[1vh]"} bg-black/60 px-[1.4vh] py-[0.5vh] text-[1.6vh] text-[#cfe3d5]`}>
           ⟳ Reconnecting…
@@ -234,8 +247,28 @@ export function TvScreen() {
           )}
         </div>
       </div>
+      {tv?.commercial && <CommercialBreak key={tv.commercial.id + tv.commercial.until} ad={tv.commercial} />}
       {ticker && <NiceTicker list={ticker} size="tv" className="absolute inset-x-0 bottom-0 z-10" />}
     </Shell>
+  );
+}
+
+// A "commercial" taking over the TV (Settings ▸ TV commercials). The countdown bar
+// runs to the server's end time; opacity/transform animations only.
+function CommercialBreak({ ad }: { ad: Commercial }) {
+  const [ms] = useState(() => Math.max(1000, ad.until - Date.now()));
+  return (
+    <div className="tv-ad absolute inset-0 z-30 flex flex-col items-center justify-center px-[8vw] text-center">
+      <div className="tv-ad-tag rounded-full px-[2.4vh] py-[0.8vh] text-[2.2vh] font-semibold uppercase tracking-[0.3em]">
+        📺 A word from the North Pole
+      </div>
+      <div className="tv-ad-emoji mt-[4vh] text-[18vh] leading-none">{ad.emoji}</div>
+      <h1 className="festive tv-glow mt-[3vh] text-[9vh] leading-[1.05] text-gold">{ad.title}</h1>
+      {ad.body && <p className="mt-[2.4vh] max-w-[70vw] text-[4.2vh] leading-snug text-[#f3efe4]">{ad.body}</p>}
+      <div className="absolute inset-x-[20vw] bottom-[6vh] h-[0.8vh] overflow-hidden rounded-full bg-white/15">
+        <div className="tv-ad-timer h-full rounded-full" style={{ animationDuration: `${ms}ms` }} />
+      </div>
+    </div>
   );
 }
 

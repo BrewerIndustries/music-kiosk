@@ -32,6 +32,7 @@ import * as state from "./routes/state/route";
 import * as auth from "./routes/auth/[action]/route";
 import * as users from "./routes/users/route";
 import * as niceList from "./routes/nice-list/route";
+import * as commercials from "./routes/commercials/route";
 import * as niceItem from "./routes/nice-list/[id]/route";
 import * as user from "./routes/users/[id]/route";
 import * as userResend from "./routes/users/[id]/resend/route";
@@ -72,6 +73,7 @@ const table: [string, unknown][] = [
   ["/api/users", users],
   ["/api/nice-list/:id", niceItem],
   ["/api/nice-list", niceList],
+  ["/api/commercials", commercials],
   ["/api/event/:action", event],
   ["/api/kiosk-playlists", kioskPlaylists],
   ["/api/kiosk-playlists/:id", kioskPlaylist],

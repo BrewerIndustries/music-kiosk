@@ -6,6 +6,7 @@ import { snapshot } from "@/lib/engine";
 import { getSetting } from "@/lib/db";
 import { getSettings, guestBase } from "@/lib/settings";
 import { tickerList } from "@/lib/niceList";
+import { currentCommercial } from "@/lib/commercials";
 
 export const dynamic = "force-dynamic";
 
@@ -88,6 +89,7 @@ export function GET(req: NextRequest) {
       upNext: [...next, ...then.map((t) => ({ title: t.title, subtitle: t.subtitle, art: t.art, requestedBy: null }))],
       request,
       niceQr: nice,
+      commercial: currentCommercial(now),
       niceList: tickerList(settings.niceTickerOn),
     });
   })();

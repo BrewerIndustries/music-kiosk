@@ -1,0 +1,177 @@
+"use client";
+// Settings ▸ TV commercials: full-screen announcements on the TV screen. Each has
+// an on/off switch; enabled ones take turns every few minutes. Edit, add, remove,
+// or put one on the TV right now.
+import { useCallback, useEffect, useState } from "react";
+import { call } from "@/lib/client";
+import type { Notify } from "./types";
+
+type Commercial = { id: string; emoji: string; title: string; body: string; on: boolean };
+type Data = { list: Commercial[]; everyMin: number; secs: number; showing: { id: string; until: number } | null };
+
+export function CommercialsSection({ notify }: { notify: Notify }) {
+  const [data, setData] = useState<Data | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+
+  const send = useCallback(
+    (body: Record<string, unknown>, msg?: string) =>
+      call<Data>("POST", "/api/commercials", body)
+        .then((d) => {
+          setData(d);
+          if (msg) notify(msg);
+          return true;
+        })
+        .catch((e) => {
+          notify(e.message);
+          return false;
+        }),
+    [notify],
+  );
+
+  useEffect(() => {
+    call<Data>("GET", "/api/commercials").then(setData).catch((e) => notify(e.message));
+  }, [notify]);
+
+  if (!data) return null;
+  return (
+    <section className="card space-y-3 p-4 text-sm">
+      <h2 className="section-title">📺 TV commercials</h2>
+      <p className="text-xs text-muted">
+        Full-screen announcements on the TV screen. The ones switched on take turns.
+      </p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="flex items-center justify-between gap-3 rounded-lg bg-bg px-3 py-2">
+          <span>
+            Frequency
+            <span className="block text-xs text-muted">One comes on every…</span>
+          </span>
+          <span className="flex items-center gap-1.5 whitespace-nowrap">
+            <NumberField value={data.everyMin} min={1} max={60} onSave={(v) => send({ everyMin: v }, "Saved")} /> min
+          </span>
+        </label>
+        <label className="flex items-center justify-between gap-3 rounded-lg bg-bg px-3 py-2">
+          <span>
+            Duration
+            <span className="block text-xs text-muted">Each stays on screen for…</span>
+          </span>
+          <span className="flex items-center gap-1.5 whitespace-nowrap">
+            <NumberField value={data.secs} min={5} max={120} onSave={(v) => send({ secs: v }, "Saved")} /> sec
+          </span>
+        </label>
+      </div>
+      <ul className="space-y-2">
+        {data.list.map((c) =>
+          editing === c.id ? (
+            <li key={c.id}>
+              <CommercialForm
+                initial={c}
+                onCancel={() => setEditing(null)}
+                onSave={async (v) => (await send({ update: c.id, ...v }, "Saved")) && setEditing(null)}
+              />
+            </li>
+          ) : (
+            <li key={c.id} className="rounded-lg bg-bg p-3">
+              <div className="flex items-start gap-3">
+                <div className="text-2xl leading-none">{c.emoji}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold">{c.title}</div>
+                  {c.body && <div className="mt-0.5 text-xs text-muted">{c.body}</div>}
+                </div>
+                <input
+                  type="checkbox"
+                  aria-label={`Show “${c.title}” on the TV`}
+                  className="h-5 w-5 shrink-0 accent-[var(--accent)]"
+                  checked={c.on}
+                  onChange={(e) => send({ update: c.id, on: e.target.checked }, e.target.checked ? "On" : "Off")}
+                />
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1">
+                {data.showing?.id === c.id ? (
+                  <button className="chip chip-on" onClick={() => send({ stop: true }, "Taken off the TV")}>
+                    ■ On the TV now — stop
+                  </button>
+                ) : (
+                  <button className="chip" onClick={() => send({ showNow: c.id }, "On the TV now")}>
+                    ▶ Show now on TV
+                  </button>
+                )}
+                <button className="chip" onClick={() => setEditing(c.id)}>Edit</button>
+                <button
+                  className="chip"
+                  onClick={() => confirm(`Delete “${c.title}”?`) && send({ remove: c.id }, "Deleted")}
+                >
+                  Delete
+                </button>
+              </div>
+            </li>
+          ),
+        )}
+      </ul>
+      {adding ? (
+        <CommercialForm
+          initial={{ emoji: "📣", title: "", body: "" }}
+          onCancel={() => setAdding(false)}
+          onSave={async (v) => (await send({ add: v }, "Added")) && setAdding(false)}
+        />
+      ) : (
+        <button className="btn" onClick={() => setAdding(true)}>+ New commercial</button>
+      )}
+    </section>
+  );
+}
+
+type Fields = { emoji: string; title: string; body: string };
+
+function CommercialForm({ initial, onSave, onCancel }: { initial: Fields; onSave: (v: Fields) => void; onCancel: () => void }) {
+  const [v, setV] = useState<Fields>({ emoji: initial.emoji, title: initial.title, body: initial.body });
+  return (
+    <form
+      className="space-y-2 rounded-lg bg-bg p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave(v);
+      }}
+    >
+      <div className="flex gap-2">
+        <input className="input w-20 text-center" aria-label="Emoji" maxLength={16} value={v.emoji} onChange={(e) => setV({ ...v, emoji: e.target.value })} />
+        <input className="input flex-1" placeholder="Headline" maxLength={80} value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} />
+      </div>
+      <textarea
+        className="input min-h-20 w-full"
+        placeholder="The rest of the message (optional)"
+        maxLength={300}
+        value={v.body}
+        onChange={(e) => setV({ ...v, body: e.target.value })}
+      />
+      <div className="flex gap-2">
+        <button className="btn btn-primary" disabled={!v.title.trim()}>Save</button>
+        <button type="button" className="btn" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+// A small number box that saves when you leave it (or press Enter).
+function NumberField({ value, min, max, onSave }: { value: number; min: number; max: number; onSave: (v: number) => void }) {
+  const [v, setV] = useState(String(value));
+  const commit = () => {
+    const n = Math.max(min, Math.min(max, Math.round(Number(v))));
+    if (!Number.isFinite(n)) return setV(String(value));
+    setV(String(n));
+    if (n !== value) onSave(n);
+  };
+  return (
+    <input
+      type="number"
+      inputMode="numeric"
+      min={min}
+      max={max}
+      className="input inline-block w-16 !px-2 !py-0.5 text-center"
+      value={v}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+    />
+  );
+}

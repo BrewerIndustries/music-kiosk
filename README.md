@@ -264,6 +264,13 @@ It's a responsive web app: every feature works on a **laptop, iPad, or phone**. 
   in `niceSearch.test.ts`), and get a dice-roll drumroll → NICE / NAUGHTY reveal
   ([NiceLookup.tsx](src/components/NiceLookup.tsx)). `/api/guest/nice?code=&q=`.
   Try it with sample names at `/nice?code=demo`.
+- **TV commercials** (*Settings ▸ TV commercials*): full-screen announcements that
+  take over the TV screen. Each has an on/off switch, Edit, Delete and "▶ Show now on
+  TV"; "+ New commercial" adds more. The ones switched on take turns — **Frequency**
+  (one every N min, default 4) and **Duration** (N s, default 15). Seeded with
+  leftovers/cookies and late-night pizza at 9:30. Stored as JSON in setting
+  `commercials` ([commercials.ts](src/lib/commercials.ts)); `/api/tv` returns the one
+  on now; `/api/commercials` for Settings. Preview: `/tv?code=demo-ad`.
 - **Event log, summary, keepsake** (*Settings ▸ Event*): every song that plays for
   ≥ 10 s (Spotify or YouTube) goes into the `plays` table with its start time, who
   requested it and the dedication. Pick a from/to range to see a summary (songs,

@@ -8,6 +8,7 @@ import { AccountSection, UsersSection } from "./Account";
 import { DoNotPlaySection } from "./DoNotPlay";
 import { EventSection } from "./EventSection";
 import { KioskPlaylistsSection } from "./KioskPlaylists";
+import { CommercialsSection } from "./CommercialsSection";
 
 export function SettingsPanel({
   state,
@@ -125,6 +126,8 @@ export function SettingsPanel({
         </label>
         <Link className="btn inline-flex" href="/naughty-nice">Edit the list →</Link>
       </section>
+
+      <CommercialsSection notify={notify} />
 
       <DoNotPlaySection state={state} notify={notify} />
 
