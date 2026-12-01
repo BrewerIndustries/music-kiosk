@@ -161,6 +161,11 @@ button:disabled { cursor: default; opacity: 0.35; }
   pointer-events: none;
   overflow: hidden;
 }
+/* Snow + sparkles sit behind the page (above the body's background, below text and
+   cards). Pages that paint their own full-screen background (TV, /nice) put
+   `xmas-front` on <html> to keep the snow visible in front (useSnowInFront). */
+.xmas-back { z-index: -1; }
+.xmas-front .xmas-back { z-index: 49; }
 .xmas-lights {
   position: absolute;
   inset: 0 0 auto 0;

@@ -49,47 +49,54 @@ export function Christmas() {
     size: 8 + rand(i, 9) * 10,
   }));
   return (
-    <div aria-hidden className="xmas-layer">
-      {SHEETS.map((s, i) => (
-        <div
-          key={i}
-          className="xmas-snow"
-          style={{
-            top: -s.tile,
-            backgroundImage: s.image,
-            backgroundSize: `${s.tile}px ${s.tile}px`,
-            animationDuration: `${s.secs}s`,
-            ["--tile" as string]: `${s.tile}px`,
-          }}
-        />
-      ))}
-      <div className="xmas-lights">
-        {/* two rows of the same 28 slots: row A lights the even bulbs, row B the odd ones */}
+    <>
+      {/* Behind the page: snow and sparkles fall behind text and cards (front on the
+          TV and other full-screen pages — see .xmas-front). */}
+      <div aria-hidden className="xmas-layer xmas-back">
+        {SHEETS.map((s, i) => (
+          <div
+            key={i}
+            className="xmas-snow"
+            style={{
+              top: -s.tile,
+              backgroundImage: s.image,
+              backgroundSize: `${s.tile}px ${s.tile}px`,
+              animationDuration: `${s.secs}s`,
+              ["--tile" as string]: `${s.tile}px`,
+            }}
+          />
+        ))}
         {["a", "b"].map((row, r) => (
-          <div key={row} className={`xmas-lights-row xmas-swap-${row}`}>
-            {Array.from({ length: BULB_COUNT }, (_, i) => (
-              <span
-                key={i}
-                className="xmas-bulb"
-                style={{ ["--bulb" as string]: BULBS[i % BULBS.length], visibility: i % 2 === r ? "visible" : "hidden" }}
-              />
-            ))}
+          <div key={row} className={`xmas-sparkles xmas-swap-${row}`}>
+            {sparkles
+              .filter((_, i) => i % 2 === r)
+              .map((s, i) => (
+                <span
+                  key={i}
+                  className="xmas-sparkle"
+                  style={{ left: `${s.left}%`, top: `${s.top}%`, width: s.size, height: s.size }}
+                />
+              ))}
           </div>
         ))}
       </div>
-      {["a", "b"].map((row, r) => (
-        <div key={row} className={`xmas-sparkles xmas-swap-${row}`}>
-          {sparkles
-            .filter((_, i) => i % 2 === r)
-            .map((s, i) => (
-              <span
-                key={i}
-                className="xmas-sparkle"
-                style={{ left: `${s.left}%`, top: `${s.top}%`, width: s.size, height: s.size }}
-              />
-            ))}
+      {/* In front: the string of lights along the top. */}
+      <div aria-hidden className="xmas-layer">
+        <div className="xmas-lights">
+          {/* two rows of the same 28 slots: row A lights the even bulbs, row B the odd ones */}
+          {["a", "b"].map((row, r) => (
+            <div key={row} className={`xmas-lights-row xmas-swap-${row}`}>
+              {Array.from({ length: BULB_COUNT }, (_, i) => (
+                <span
+                  key={i}
+                  className="xmas-bulb"
+                  style={{ ["--bulb" as string]: BULBS[i % BULBS.length], visibility: i % 2 === r ? "visible" : "hidden" }}
+                />
+              ))}
+            </div>
+          ))}
         </div>
-      ))}
-    </div>
+      </div>
+    </>
   );
 }

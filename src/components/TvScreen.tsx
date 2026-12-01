@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { fmtTime } from "@/lib/client";
 import { NiceTicker } from "./NiceTicker";
+import { useSnowInFront } from "@/lib/snow";
 import type { NiceTicker as NiceList } from "./types";
 
 type Song = { title: string; subtitle: string; art: string | null; requestedBy: string | null };
@@ -69,6 +70,7 @@ export function TvScreen() {
   const [tv, setTv] = useState<(Tv & { fetchedAt: number }) | null>(null);
   const [bad, setBad] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  useSnowInFront();
 
   useEffect(() => setCode(new URLSearchParams(location.search).get("code")), []);
 

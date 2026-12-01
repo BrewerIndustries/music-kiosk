@@ -4,6 +4,7 @@
 // the dice roll for a dramatic reveal. The verdict itself is Santa's (set on
 // /naughty-nice); the dice are pure theatre.
 import { useEffect, useRef, useState } from "react";
+import { useSnowInFront } from "@/lib/snow";
 
 type Match = { name: string; verdict: "nice" | "naughty"; close: boolean };
 type Phase = "drumroll" | "slowing" | "landed" | "reveal";
@@ -24,6 +25,7 @@ export function NiceLookup() {
   const [q, setQ] = useState("");
   const [matches, setMatches] = useState<Match[] | null>(null);
   const [chosen, setChosen] = useState<Match | null>(null);
+  useSnowInFront();
 
   useEffect(() => {
     const c = new URLSearchParams(location.search).get("code");
