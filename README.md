@@ -257,6 +257,13 @@ It's a responsive web app: every feature works on a **laptop, iPad, or phone**. 
   ([niceList.ts](src/lib/niceList.ts)), seeded once (setting `nice_list_seeded`) with
   the 48 named guests coming to the wedding, all nice; `/api/nice-list[/<id>]`. The
   list rides along in `/api/state` and `/api/tv` only while the ticker is on.
+- **"Roll the dice" lookup** (`/nice?code=<party code>`, QR + printable sign in
+  *Guests ▸ Naughty or nice?*, second QR on the TV while the ticker is on): guests
+  type their name, pick it from the matches (prefix matches first, then "similar
+  names" by edit distance — `searchNice` in [niceList.ts](src/lib/niceList.ts), tests
+  in `niceSearch.test.ts`), and get a dice-roll drumroll → NICE / NAUGHTY reveal
+  ([NiceLookup.tsx](src/components/NiceLookup.tsx)). `/api/guest/nice?code=&q=`.
+  Try it with sample names at `/nice?code=demo`.
 - **Event log, summary, keepsake** (*Settings ▸ Event*): every song that plays for
   ≥ 10 s (Spotify or YouTube) goes into the `plays` table with its start time, who
   requested it and the dedication. Pick a from/to range to see a summary (songs,

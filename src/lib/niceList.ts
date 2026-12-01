@@ -85,3 +85,67 @@ export function setAllNice(mode: "nice" | "naughty" | "random") {
 export function tickerList(on: boolean) {
   return on ? listNice().map(({ name, verdict }) => ({ name, verdict })) : null;
 }
+
+// ---- Guest lookup (/nice): "roll the dice to see if you're naughty or nice" ----
+
+const fold = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+// Edit distance, capped (anything past `max` is "too different").
+function distance(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      best = Math.min(best, cur[j]);
+    }
+    if (best > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+// How well one typed word fits one word of a name: 0 = no fit; higher is better.
+// Prefix > typo-close (also against the same-length start of the word, so "jenif"
+// still finds Jennifer) > nothing.
+function wordScore(q: string, w: string): number {
+  if (w === q) return 100;
+  if (w.startsWith(q)) return 80 + Math.min(q.length, 10);
+  if (q.length >= 3 && w.includes(q)) return 50;
+  if (q.length < 3) return 0;
+  const max = q.length <= 4 ? 1 : 2;
+  const d = Math.min(distance(q, w, max), distance(q, w.slice(0, q.length), max));
+  return d <= max ? 40 - d * 10 : 0;
+}
+
+// Names that match what a guest typed, best first. `close` = every typed word
+// matched a name word by prefix/exactly; the rest are "did you mean" look-alikes.
+export function searchNice(query: string, limit = 8) {
+  const words = fold(query).split(" ").filter(Boolean);
+  if (!words.length || words.join("").length < 2) return [];
+  const scored = listNice()
+    .map((e) => {
+      const nameWords = fold(e.name).split(" ");
+      let total = 0;
+      let allClose = true;
+      for (const q of words) {
+        const best = Math.max(0, ...nameWords.map((w) => wordScore(q, w)));
+        if (!best) return null;
+        if (best < 80) allClose = false;
+        total += best;
+      }
+      return { name: e.name, verdict: e.verdict, close: allClose, score: total / words.length };
+    })
+    .filter((x): x is NonNullable<typeof x> => Boolean(x));
+  scored.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  return scored.slice(0, limit).map(({ name, verdict, close }) => ({ name, verdict, close }));
+}

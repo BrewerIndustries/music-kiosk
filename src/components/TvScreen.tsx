@@ -23,6 +23,7 @@ type Tv = {
   upNext: Song[];
   request: { url: string; svg: string } | null;
   niceList?: NiceList | null;
+  niceQr?: { url: string; svg: string } | null;
 };
 
 const POLL_MS = 2000;
@@ -49,6 +50,10 @@ const DEMO: Tv = {
   request: {
     url: "https://example.com",
     svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#fff"/><path d="M1 1h3v3H1zM6 1h3v3H6zM1 6h3v3H1zM6 6h1v1H6zM8 7h1v2H8z" fill="#000"/></svg>',
+  },
+  niceQr: {
+    url: "https://example.com/nice",
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#fff"/><path d="M1 1h3v3H1zM6 1h3v3H6zM1 6h3v3H1zM7 6h2v1H7zM6 8h1v1H6z" fill="#000"/></svg>',
   },
   niceList: [
     { name: "Aunt Linda", verdict: "nice" },
@@ -209,6 +214,14 @@ export function TvScreen() {
               </>
             )}
           </div>
+          {tv?.niceQr && (
+            <div className="tv-qr shrink-0 rounded-[2vh] p-[1.2vh] text-center">
+              <div className="rounded-[1.2vh] bg-white p-[1vh]">
+                <div className="h-[19vh] w-[19vh] [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: tv.niceQr.svg }} />
+              </div>
+              <div className="festive mt-[0.8vh] rounded-[1vh] bg-[#0f5a34] px-[1vh] py-[0.7vh] text-[2.6vh] leading-none text-white shadow">🎲 Naughty or nice?</div>
+            </div>
+          )}
           {tv?.request && (
             <div className="tv-qr shrink-0 rounded-[2vh] p-[1.2vh] text-center">
               <div className="rounded-[1.2vh] bg-white p-[1vh]">

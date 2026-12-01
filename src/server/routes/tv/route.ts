@@ -10,6 +10,7 @@ import { tickerList } from "@/lib/niceList";
 export const dynamic = "force-dynamic";
 
 let qrCache: { url: string; svg: string } | null = null;
+let niceQrCache: { url: string; svg: string } | null = null;
 
 // GET /api/tv?code= — the TV "now playing" screen (/tv): the song, how far in, who
 // asked for it and their dedication, the next few songs, and the request QR code.
@@ -63,20 +64,30 @@ export function GET(req: NextRequest) {
       .slice(0, 4)
       .map((i) => ({ title: i.title, subtitle: i.subtitle, art: i.art, requestedBy: i.requestedBy }));
     const then = next.length < 4 ? (snap.upcoming ?? []).filter((t) => !t.blocked).slice(0, 4 - next.length) : [];
+    const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? req.nextUrl.host;
+    const proto = req.headers.get("x-forwarded-proto") ?? req.nextUrl.protocol.replace(":", "");
+    const base = guestBase(`${proto}://${host}`);
     let request = null;
     if (settings.guestRequestsOpen) {
-      const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? req.nextUrl.host;
-      const proto = req.headers.get("x-forwarded-proto") ?? req.nextUrl.protocol.replace(":", "");
-      const url = `${guestBase(`${proto}://${host}`)}/request?code=${settings.partyCode}`;
+      const url = `${base}/request?code=${settings.partyCode}`;
       if (qrCache?.url !== url)
         qrCache = { url, svg: await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" }) };
       request = { url, svg: qrCache.svg };
+    }
+    // The naughty-or-nice lookup QR rides with the ticker.
+    let nice = null;
+    if (settings.niceTickerOn) {
+      const url = `${base}/nice?code=${settings.partyCode}`;
+      if (niceQrCache?.url !== url)
+        niceQrCache = { url, svg: await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" }) };
+      nice = { url, svg: niceQrCache.svg };
     }
     return NextResponse.json({
       ok: true,
       nowPlaying,
       upNext: [...next, ...then.map((t) => ({ title: t.title, subtitle: t.subtitle, art: t.art, requestedBy: null }))],
       request,
+      niceQr: nice,
       niceList: tickerList(settings.niceTickerOn),
     });
   })();

@@ -444,3 +444,49 @@ button:disabled { cursor: default; opacity: 0.35; }
 @keyframes nice-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .nice-ticker-tv { font-size: 2.6vh; border-top-width: 0.4vh; }
 .nice-ticker-tv .nice-label { padding: 0 2vh; }
+
+/* Guest naughty-or-nice lookup (/nice): casino felt + dice reveal. */
+.nice-felt {
+  background: radial-gradient(ellipse at top, #1b6b43, #0b3a22 60%, #06261a);
+}
+.nice-chip {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+}
+.nice-chip:active { transform: scale(0.98); background: rgba(0, 0, 0, 0.4); }
+.nice-reveal { background: radial-gradient(circle at center, #14512f, #04180e 75%); transition: background 0.6s; }
+.nice-reveal-nice { background: radial-gradient(circle at center, #2a7a4c, #0a3a22 70%); }
+.nice-reveal-naughty { background: radial-gradient(circle at center, #6b0f1f, #1a0407 70%); animation: nice-shake 0.5s 0.1s; }
+.nice-die {
+  display: inline-block;
+  font-size: 110px;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+}
+.nice-dice-rolling .nice-die { animation: nice-tumble 0.35s linear infinite; }
+.nice-dice-rolling .nice-die-b { animation-duration: 0.28s; animation-direction: reverse; }
+@keyframes nice-tumble {
+  0% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-22px) rotate(180deg); }
+  100% { transform: translateY(0) rotate(360deg); }
+}
+.nice-big { font-size: 16vw; line-height: 1; text-shadow: 0 0 30px currentColor; }
+@media (min-width: 640px) { .nice-big { font-size: 120px; } }
+.nice-verdict-in { animation: nice-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@keyframes nice-pop { from { transform: scale(0.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes nice-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-10px); }
+  40%, 80% { transform: translateX(10px); }
+}
+.nice-confetti {
+  position: absolute;
+  top: -10%;
+  font-size: 28px;
+  animation: nice-fall linear infinite;
+}
+@keyframes nice-fall { to { transform: translateY(120vh) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .nice-dice-rolling .nice-die, .nice-confetti, .nice-reveal-naughty { animation: none; }
+}

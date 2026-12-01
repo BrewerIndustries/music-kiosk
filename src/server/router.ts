@@ -8,6 +8,7 @@ import * as guestInfo from "./routes/guest/info/route";
 import * as guestQueue from "./routes/guest/queue/route";
 import * as guestRequest from "./routes/guest/request/route";
 import * as guestSearch from "./routes/guest/search/route";
+import * as guestNice from "./routes/guest/nice/route";
 import * as tv from "./routes/tv/route";
 import * as kioskPlaylists from "./routes/kiosk-playlists/route";
 import * as kioskPlaylist from "./routes/kiosk-playlists/[id]/route";
@@ -48,6 +49,7 @@ const table: [string, unknown][] = [
   ["/api/tv", tv],
   ["/api/guest/request", guestRequest],
   ["/api/guest/search", guestSearch],
+  ["/api/guest/nice", guestNice],
   ["/api/import", importData],
   ["/api/sync", sync],
   ["/api/player", player],

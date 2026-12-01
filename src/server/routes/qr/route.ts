@@ -12,10 +12,12 @@ import { adminRoute } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/qr — the guest request link and its QR code (SVG markup).
+// GET /api/qr[?kind=nice] — the guest request link (or the naughty-or-nice lookup,
+// /nice) and its QR code (SVG markup).
 export function GET(req: NextRequest) {
   return adminRoute(req, async () => {
-    const url = `${guestBase(requestOrigin(req))}/request?code=${getSettings().partyCode}`;
+    const page = req.nextUrl.searchParams.get("kind") === "nice" ? "nice" : "request";
+    const url = `${guestBase(requestOrigin(req))}/${page}?code=${getSettings().partyCode}`;
     const svg = await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" });
     return NextResponse.json({ url, svg });
   });

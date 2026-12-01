@@ -33,6 +33,8 @@ export function GuestsPanel({ state, notify }: { state: KioskState; notify: Noti
         </div>
       </section>
 
+      <NiceQrCard code={code} notify={notify} />
+
       <section className="card space-y-2 p-4 text-sm">
         <h2 className="section-title">📺 TV screen</h2>
         <p className="text-xs text-muted">
@@ -238,5 +240,65 @@ function GuestLimit({ state, save }: { state: KioskState; save: (p: Record<strin
         min
       </span>
     </div>
+  );
+}
+
+// The naughty-or-nice lookup (/nice): its QR, a link, and a printable table sign.
+function NiceQrCard({ code, notify }: { code: string | undefined; notify: Notify }) {
+  const [qr, setQr] = useState<{ url: string; svg: string } | null>(null);
+  useEffect(() => {
+    call<{ url: string; svg: string }>("GET", "/api/qr?kind=nice")
+      .then(setQr)
+      .catch((e) => notify(e.message));
+  }, [code, notify]);
+
+  const printSign = () => {
+    if (!qr) return;
+    const w = window.open("", "_blank");
+    if (!w) return notify("Allow pop-ups to print the sign");
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Naughty or Nice?</title>
+<style>
+  @page { size: letter; margin: 0.6in; }
+  body { font-family: Georgia, serif; text-align: center; color: #0b3a22; margin: 0; }
+  .suits { letter-spacing: .6em; color: #a3152d; font-size: 20pt; margin-top: .3in; }
+  h1 { font-size: 54pt; margin: .15in 0 0; }
+  p { font-size: 22pt; margin: .15in 0 .35in; }
+  .qr { width: 4.6in; height: 4.6in; margin: 0 auto; }
+  .qr svg { width: 100%; height: 100%; }
+  .foot { font-size: 16pt; margin-top: .3in; }
+</style></head><body>
+<div class="suits">♠ ♥ ♣ ♦</div>
+<h1>Naughty or Nice?</h1>
+<p>🎲 Roll the dice to see if you're naughty or nice 🎲</p>
+<div class="qr">${qr.svg}</div>
+<div class="foot">Scan with your phone camera and search your name</div>
+<script>window.onload = () => setTimeout(() => print(), 300)</script>
+</body></html>`);
+    w.document.close();
+  };
+
+  return (
+    <section className="card flex flex-col items-center p-6 text-center">
+      <h2 className="text-xl font-semibold">🎲 Naughty or nice?</h2>
+      <p className="mt-1 text-sm text-muted">
+        Roll the dice to see if you&apos;re naughty or nice — guests scan, search their name, and get a dramatic reveal.
+        Verdicts come from Settings ▸ Naughty or nice ticker ▸ Edit the list.
+      </p>
+      <div
+        className="mt-4 w-full max-w-[220px] rounded-2xl bg-white p-3 [&_svg]:h-auto [&_svg]:w-full"
+        dangerouslySetInnerHTML={{ __html: qr?.svg ?? "" }}
+      />
+      {qr && <div className="mt-3 break-all text-xs text-muted">{qr.url}</div>}
+      <div className="mt-3 flex flex-wrap justify-center gap-2">
+        {qr && (
+          <a className="btn" href={qr.url} target="_blank" rel="noreferrer">
+            Open page ↗
+          </a>
+        )}
+        <button className="btn btn-primary" onClick={printSign} disabled={!qr}>
+          🖨 Print sign
+        </button>
+      </div>
+    </section>
   );
 }
