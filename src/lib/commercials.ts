@@ -23,7 +23,8 @@ export const PARTY_TZ = "America/Chicago";
 
 const hhmm = (v: unknown): string | null | undefined => {
   if (v === null || v === "") return null;
-  return typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : undefined;
+  // "21:30", or "21:30:00" from a browser that sends seconds.
+  return typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(v) ? v.slice(0, 5) : undefined;
 };
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 

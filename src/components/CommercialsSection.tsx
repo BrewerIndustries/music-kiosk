@@ -98,8 +98,8 @@ export function CommercialsSection({ notify }: { notify: Notify }) {
                 />
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                <TimeField label="Turn on at" value={c.from ?? null} onSave={(t) => send({ update: c.id, from: t }, "Saved")} />
-                <TimeField label="Turn off at" value={c.until ?? null} onSave={(t) => send({ update: c.id, until: t }, "Saved")} />
+                <TimeField key={`f${c.from ?? ""}`} label="Turn on at" value={c.from ?? null} onSave={(t) => send({ update: c.id, from: t }, "Saved")} />
+                <TimeField key={`u${c.until ?? ""}`} label="Turn off at" value={c.until ?? null} onSave={(t) => send({ update: c.id, until: t }, "Saved")} />
               </div>
               <div className="mt-2 flex flex-wrap gap-1">
                 {data.showing?.id === c.id ? (
@@ -212,21 +212,35 @@ function Status({ c }: { c: Commercial }) {
   return <div className={`mt-1 text-xs font-medium ${tone}`}>● {text}</div>;
 }
 
-// A time picker that saves as soon as it changes; ✕ clears it.
+// A time picker. It keeps what you type (a controlled input that only followed the
+// saved value got reset by React the moment the last field was filled, so it looked
+// like it cleared) and saves when you leave it, press Enter, or tap Set. ✕ clears it.
+// Keyed by the saved value in the parent, so a successful save resets it.
 function TimeField({ label, value, onSave }: { label: string; value: string | null; onSave: (t: string | null) => void }) {
+  const [v, setV] = useState(value ?? "");
+  const dirty = v !== (value ?? "") && /^\d{2}:\d{2}/.test(v);
+  const commit = () => dirty && onSave(v.slice(0, 5));
   return (
     <label className="flex items-center gap-1.5">
       <span className="text-muted">{label}</span>
       <input
         type="time"
         className="input !w-auto !px-2 !py-0.5"
-        value={value ?? ""}
-        onChange={(e) => e.target.value !== (value ?? "") && onSave(e.target.value || null)}
+        value={v}
+        onChange={(e) => setV(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), commit())}
       />
-      {value && (
-        <button type="button" className="text-muted hover:text-ink" aria-label={`Clear ${label.toLowerCase()}`} onClick={() => onSave(null)}>
-          ✕
+      {dirty ? (
+        <button type="button" className="chip chip-on" onMouseDown={(e) => e.preventDefault()} onClick={commit}>
+          Set
         </button>
+      ) : (
+        value && (
+          <button type="button" className="text-muted hover:text-ink" aria-label={`Clear ${label.toLowerCase()}`} onClick={() => onSave(null)}>
+            ✕
+          </button>
+        )
       )}
     </label>
   );
