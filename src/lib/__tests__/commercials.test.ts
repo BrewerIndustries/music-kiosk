@@ -5,7 +5,7 @@ vi.mock("../db", () => ({
   getSetting: (k: string) => store.get(k) ?? null,
   setSetting: (k: string, v: string | null) => (v === null ? store.delete(k) : store.set(k, v)),
 }));
-const { currentCommercial, editCommercials, listCommercials } = await import("../commercials");
+const { currentCommercial, editCommercials, inWindow, listCommercials, partyMinutes } = await import("../commercials");
 
 const MIN = 60_000;
 beforeEach(() => store.clear());
@@ -43,5 +43,33 @@ describe("TV commercials", () => {
     expect(added).toMatchObject({ emoji: "💃", title: "Last dance at 10:45!", on: true });
     editCommercials({ remove: added.id });
     expect(listCommercials()).toHaveLength(2);
+  });
+
+  // Wedding night, Central time (UTC−6 in December).
+  const at = (hhmm: string, day = 5) => Date.parse(`2026-12-0${day}T${hhmm}:00-06:00`);
+
+  it("reads the clock in party time (Central)", () => {
+    expect(partyMinutes(at("21:30"))).toBe(21 * 60 + 30);
+  });
+  it("turns on and off at the scheduled times", () => {
+    const c = { id: "x", emoji: "", title: "t", body: "", on: true, from: "20:00", until: "21:30" };
+    expect(inWindow(c, at("19:59"))).toBe(false);
+    expect(inWindow(c, at("20:00"))).toBe(true);
+    expect(inWindow(c, at("21:29"))).toBe(true);
+    expect(inWindow(c, at("21:30"))).toBe(false);
+    expect(inWindow({ ...c, from: null }, at("08:00"))).toBe(true); // only a stop time
+    expect(inWindow({ ...c, until: null }, at("23:50"))).toBe(true); // only a start time
+    expect(inWindow({ ...c, from: "22:00", until: "01:00" }, at("00:30", 6))).toBe(true); // past midnight
+    expect(inWindow({ ...c, from: "22:00", until: "01:00" }, at("12:00"))).toBe(false);
+  });
+  it("leaves a commercial out of the rotation outside its times", () => {
+    editCommercials({ everyMin: 1, secs: 30 });
+    editCommercials({ update: "leftovers", on: false });
+    editCommercials({ update: "pizza", until: "21:30" });
+    expect(currentCommercial(at("21:00"))?.id).toBe("pizza");
+    expect(currentCommercial(at("21:31"))).toBeNull();
+    expect(editCommercials({ update: "pizza", from: "9:30pm" })).toMatch(/21:30/);
+    editCommercials({ update: "pizza", until: "" });
+    expect(listCommercials().find((c) => c.id === "pizza")?.until).toBeNull();
   });
 });

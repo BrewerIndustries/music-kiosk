@@ -4,7 +4,46 @@
 // Enabled ones take turns. Stored as JSON in the settings table.
 import { getSetting, setSetting } from "./db";
 
-export type Commercial = { id: string; emoji: string; title: string; body: string; on: boolean };
+// from / until: optional "HH:MM" times (party time, America/Chicago) — the
+// commercial only joins the rotation between them. Either may be blank; a window
+// that crosses midnight (22:00 → 01:00) works too.
+export type Commercial = {
+  id: string;
+  emoji: string;
+  title: string;
+  body: string;
+  on: boolean;
+  from?: string | null;
+  until?: string | null;
+};
+
+// The wedding is in San Antonio: schedule times are Central time, whatever the
+// server's or a phone's clock says.
+export const PARTY_TZ = "America/Chicago";
+
+const hhmm = (v: unknown): string | null | undefined => {
+  if (v === null || v === "") return null;
+  return typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : undefined;
+};
+const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+
+// Minutes past midnight, party time.
+export function partyMinutes(now = Date.now()) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: PARTY_TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  return get("hour") * 60 + get("minute");
+}
+
+// Is this commercial inside its scheduled window right now?
+export function inWindow(c: Commercial, now = Date.now()) {
+  const m = partyMinutes(now);
+  const from = c.from ? toMin(c.from) : null;
+  const until = c.until ? toMin(c.until) : null;
+  if (from === null && until === null) return true;
+  if (from === null) return m < until!;
+  if (until === null) return m >= from;
+  return from <= until ? m >= from && m < until : m >= from || m < until; // crosses midnight
+}
 
 const SEED: Commercial[] = [
   {
@@ -23,14 +62,17 @@ const SEED: Commercial[] = [
   },
 ];
 
+// A fresh copy each time: edits change the copy and save it, never the defaults.
+const seed = () => SEED.map((c) => ({ ...c }));
+
 export function listCommercials(): Commercial[] {
   const raw = getSetting("commercials");
-  if (!raw) return SEED;
+  if (!raw) return seed();
   try {
     const v = JSON.parse(raw);
-    return Array.isArray(v) ? v : SEED;
+    return Array.isArray(v) ? v : seed();
   } catch {
-    return SEED;
+    return seed();
   }
 }
 
@@ -75,6 +117,12 @@ export function editCommercials(b: Record<string, unknown>): string | null {
     }
     if (b.body !== undefined) c.body = str(b.body, 300);
     if (b.emoji !== undefined) c.emoji = str(b.emoji, 16);
+    for (const k of ["from", "until"] as const)
+      if (k in b) {
+        const t = hhmm(b[k]);
+        if (t === undefined) return "Times look like 21:30.";
+        c[k] = t;
+      }
     save(list);
   }
   if (typeof b.remove === "string") save(list.filter((x) => x.id !== b.remove));
@@ -86,8 +134,9 @@ export function editCommercials(b: Record<string, unknown>): string | null {
   return null;
 }
 
-// What the TV shows right now, if anything. A "Show now" from Settings wins; otherwise
-// the enabled commercials take turns: the first `secs` of every `everyMin` block.
+// What the TV shows right now, if anything. A "Show now" from Settings wins (even
+// outside its times); otherwise the ones switched on AND inside their scheduled
+// times take turns: the first `secs` of every `everyMin` block.
 export function currentCommercial(now = Date.now()) {
   const list = listCommercials();
   const pick = (c: Commercial, until: number) => ({ id: c.id, emoji: c.emoji, title: c.title, body: c.body, until });
@@ -96,7 +145,7 @@ export function currentCommercial(now = Date.now()) {
     const c = forced && forced.until > now && list.find((x) => x.id === forced.id);
     if (c) return pick(c, forced.until);
   } catch {}
-  const on = list.filter((c) => c.on);
+  const on = list.filter((c) => c.on && inWindow(c, now));
   if (!on.length) return null;
   const { everyMin, secs } = commercialTiming();
   const block = everyMin * 60_000;

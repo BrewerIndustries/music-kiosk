@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminRoute } from "@/lib/auth";
-import { commercialTiming, currentCommercial, editCommercials, listCommercials } from "@/lib/commercials";
+import { commercialTiming, currentCommercial, editCommercials, inWindow, listCommercials } from "@/lib/commercials";
 
-const payload = () => ({ list: listCommercials(), ...commercialTiming(), showing: currentCommercial() });
+const payload = () => ({
+  list: listCommercials().map((c) => ({ ...c, live: inWindow(c) })),
+  ...commercialTiming(),
+  showing: currentCommercial(),
+});
 
 // GET /api/commercials — the TV commercials, their timing, and what's on now.
 export function GET(req: NextRequest) {

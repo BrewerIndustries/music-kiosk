@@ -6,7 +6,16 @@ import { useCallback, useEffect, useState } from "react";
 import { call } from "@/lib/client";
 import type { Notify } from "./types";
 
-type Commercial = { id: string; emoji: string; title: string; body: string; on: boolean };
+type Commercial = {
+  id: string;
+  emoji: string;
+  title: string;
+  body: string;
+  on: boolean;
+  from?: string | null;
+  until?: string | null;
+  live: boolean; // inside its scheduled times right now
+};
 type Data = { list: Commercial[]; everyMin: number; secs: number; showing: { id: string; until: number } | null };
 
 export function CommercialsSection({ notify }: { notify: Notify }) {
@@ -38,7 +47,8 @@ export function CommercialsSection({ notify }: { notify: Notify }) {
     <section className="card space-y-3 p-4 text-sm">
       <h2 className="section-title">📺 TV commercials</h2>
       <p className="text-xs text-muted">
-        Full-screen announcements on the TV screen. The ones switched on take turns.
+        Full-screen announcements on the TV screen. The ones switched on take turns. Give one a start and/or stop
+        time and it turns itself on and off then (party time, Central).
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="flex items-center justify-between gap-3 rounded-lg bg-bg px-3 py-2">
@@ -77,6 +87,7 @@ export function CommercialsSection({ notify }: { notify: Notify }) {
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold">{c.title}</div>
                   {c.body && <div className="mt-0.5 text-xs text-muted">{c.body}</div>}
+                  <Status c={c} />
                 </div>
                 <input
                   type="checkbox"
@@ -85,6 +96,10 @@ export function CommercialsSection({ notify }: { notify: Notify }) {
                   checked={c.on}
                   onChange={(e) => send({ update: c.id, on: e.target.checked }, e.target.checked ? "On" : "Off")}
                 />
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                <TimeField label="Turn on at" value={c.from ?? null} onSave={(t) => send({ update: c.id, from: t }, "Saved")} />
+                <TimeField label="Turn off at" value={c.until ?? null} onSave={(t) => send({ update: c.id, until: t }, "Saved")} />
               </div>
               <div className="mt-2 flex flex-wrap gap-1">
                 {data.showing?.id === c.id ? (
@@ -173,5 +188,44 @@ function NumberField({ value, min, max, onSave }: { value: number; min: number; 
       onBlur={commit}
       onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
     />
+  );
+}
+
+const fmt = (t: string) => {
+  const [h, m] = t.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+};
+
+// "In rotation", "Starts 8:00 PM", "Off since 9:30 PM", or "Switched off".
+function Status({ c }: { c: Commercial }) {
+  let text: string;
+  let tone = "text-muted";
+  if (!c.on) text = "Switched off";
+  else if (c.live) {
+    text = c.until ? `In rotation until ${fmt(c.until)}` : "In rotation";
+    tone = "text-green-400";
+  } else if (c.from && c.until) text = `Scheduled ${fmt(c.from)} – ${fmt(c.until)}`;
+  else if (c.from) text = `Starts at ${fmt(c.from)}`;
+  else text = `Turned off at ${fmt(c.until!)}`;
+  return <div className={`mt-1 text-xs font-medium ${tone}`}>● {text}</div>;
+}
+
+// A time picker that saves as soon as it changes; ✕ clears it.
+function TimeField({ label, value, onSave }: { label: string; value: string | null; onSave: (t: string | null) => void }) {
+  return (
+    <label className="flex items-center gap-1.5">
+      <span className="text-muted">{label}</span>
+      <input
+        type="time"
+        className="input !w-auto !px-2 !py-0.5"
+        value={value ?? ""}
+        onChange={(e) => e.target.value !== (value ?? "") && onSave(e.target.value || null)}
+      />
+      {value && (
+        <button type="button" className="text-muted hover:text-ink" aria-label={`Clear ${label.toLowerCase()}`} onClick={() => onSave(null)}>
+          ✕
+        </button>
+      )}
+    </label>
   );
 }

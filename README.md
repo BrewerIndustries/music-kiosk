@@ -267,7 +267,10 @@ It's a responsive web app: every feature works on a **laptop, iPad, or phone**. 
 - **TV commercials** (*Settings ▸ TV commercials*): full-screen announcements that
   take over the TV screen. Each has an on/off switch, Edit, Delete and "▶ Show now on
   TV"; "+ New commercial" adds more. The ones switched on take turns — **Frequency**
-  (one every N min, default 4) and **Duration** (N s, default 15). Seeded with
+  (one every N min, default 4) and **Duration** (N s, default 15). Each can also have
+  **Turn on at / Turn off at** times (Central, `PARTY_TZ`; either optional,
+  past-midnight windows work) — outside them it sits out of the rotation; "Show
+  now" ignores them. Seeded with
   leftovers/cookies and late-night pizza at 9:30. Stored as JSON in setting
   `commercials` ([commercials.ts](src/lib/commercials.ts)); `/api/tv` returns the one
   on now; `/api/commercials` for Settings. Preview: `/tv?code=demo-ad`.
