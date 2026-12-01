@@ -17,6 +17,54 @@ const DEMO: Match[] = [
   { name: "Cousin Jake", verdict: "naughty", close: true },
   { name: "Grandma Rose", verdict: "nice", close: true },
 ];
+// Where the dice land: any of the 36 rolls, split exactly in half — an odd total
+// is nice (18 ways, incl. lucky 7 and 11), an even total is naughty (18 ways, incl.
+// snake eyes and boxcars). The guest's verdict comes from Santa's list; the roll is
+// picked at random from that verdict's half, so the dice always match the words.
+type Roll = { dice: [number, number]; call: string; line: string };
+const CALLS: Record<number, string> = {
+  2: "Snake eyes! 🐍",
+  3: "Ace-deuce!",
+  7: "Lucky seven! 🍀",
+  11: "Yo-leven!",
+  12: "Boxcars! 🚂",
+};
+const LINES = {
+  nice: [
+    "Santa checked the tape. Somehow, you're clean.",
+    "Nice list! Mostly because Santa lost the receipts.",
+    "Congratulations, you fooled a 1,700-year-old man.",
+    "Rudolph vouched for you. Don't make him regret it.",
+    "The house loses! Santa's comping your drinks tonight.",
+    "Nice! Hit the dance floor before Santa reviews the footage.",
+    "Ho ho ho-ly cow, you actually made it.",
+    "Your halo's a little crooked, but Santa's rounding up.",
+    "The elves ran the numbers twice. You're good. Barely.",
+    "Pure as the driven snow. Allegedly.",
+  ],
+  naughty: [
+    "Coal. A whole stocking of it. Hope you like barbecue.",
+    "Santa saw that. Yes, THAT. You know what you did.",
+    "The house always wins, and the house says: naughty.",
+    "The elves have filed a formal complaint.",
+    "Bust! Your stocking now qualifies as a fossil-fuel reserve.",
+    "Rudolph has unfollowed you on all platforms.",
+    "Mrs. Claus says no cookies for you, and she means it.",
+    "Even the Grinch thinks you should tone it down.",
+    "Naughty! Please report to the open bar for rehabilitation.",
+    "Santa's lawyers will be in touch.",
+  ],
+};
+const any = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
+function rollFor(verdict: Match["verdict"]): Roll {
+  const ways: [number, number][] = [];
+  for (let a = 1; a <= 6; a++)
+    for (let b = 1; b <= 6; b++) if (((a + b) % 2 === 1) === (verdict === "nice")) ways.push([a, b]);
+  const dice = any(ways);
+  const total = dice[0] + dice[1];
+  const call = CALLS[total] ?? (verdict === "nice" ? `${total}, winner winner!` : `${total}, bust!`);
+  return { dice, call, line: any(LINES[verdict]) };
+}
 const pick = () => FACES[Math.floor(Math.random() * 6)];
 
 export function NiceLookup() {
@@ -127,31 +175,33 @@ function NameList({ title, items, onPick }: { title: string; items: Match[]; onP
 function Reveal({ who, onDone }: { who: Match; onDone: () => void }) {
   const [phase, setPhase] = useState<Phase>("drumroll");
   const [dice, setDice] = useState(() => [pick(), pick()]);
+  const [roll] = useState(() => rollFor(who.verdict));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let alive = true;
     const start = Date.now();
     // Tumble: faces change quickly, then slower and slower, then land.
-    const roll = () => {
+    const tumble = () => {
       if (!alive) return;
       const t = Date.now() - start;
       if (t > 3400) {
+        setDice(roll.dice.map((n) => FACES[n - 1]));
         setPhase("landed");
         timer.current = setTimeout(() => alive && setPhase("reveal"), 900);
         return;
       }
       if (t > 2000) setPhase("slowing");
       setDice([pick(), pick()]);
-      timer.current = setTimeout(roll, t < 2000 ? 70 : 70 + (t - 2000) / 4);
+      timer.current = setTimeout(tumble, t < 2000 ? 70 : 70 + (t - 2000) / 4);
     };
-    roll();
+    tumble();
     navigator.vibrate?.([30, 60, 30, 60, 30]);
     return () => {
       alive = false;
       if (timer.current) clearTimeout(timer.current);
     };
-  }, []);
+  }, [roll]);
 
   useEffect(() => {
     if (phase === "reveal") navigator.vibrate?.(who.verdict === "nice" ? [80, 60, 200] : [400]);
@@ -177,11 +227,16 @@ function Reveal({ who, onDone }: { who: Match; onDone: () => void }) {
         <div className="nice-verdict-in">
           <div className="text-lg">{who.name}, you&apos;re…</div>
           <div className={`festive nice-big mt-2 ${nice ? "text-gold" : "text-[#ff6b6b]"}`}>{nice ? "NICE!" : "NAUGHTY!"}</div>
-          <div className="mt-3 text-6xl">{nice ? "🎁😇🎄" : "🪨😈🔥"}</div>
+          <div className="mt-3 flex justify-center gap-3 text-6xl">
+            <span>{FACES[roll.dice[0] - 1]}</span>
+            <span>{FACES[roll.dice[1] - 1]}</span>
+            <span>{nice ? "🎁😇" : "🪨😈"}</span>
+          </div>
           <p className="mx-auto mt-4 max-w-xs text-lg">
-            {nice
-              ? "Jackpot! Santa’s bringing you something good this year."
-              : "Snake eyes! It’s coal in your stocking this year."}
+            <span className="font-semibold">
+              {roll.call}
+            </span>{" "}
+            {roll.line}
           </p>
           <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
             {Array.from({ length: 28 }, (_, i) => (
