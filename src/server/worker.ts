@@ -6,6 +6,7 @@
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 import { attachStorage } from "@/lib/db";
 import { bootstrap } from "@/lib/accounts";
+import { initNiceList } from "@/lib/niceList";
 import { ensureEngine, runTick, attachAlarms } from "@/lib/engine";
 import { attachMailer } from "@/lib/mail";
 import { attachSoundboard } from "@/lib/soundboard";
@@ -32,6 +33,7 @@ export class KioskObject extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     attachStorage(ctx.storage);
+    initNiceList();
     bootstrap();
     attachMailer((env.MAILER ?? env.EMAIL) as Parameters<typeof attachMailer>[0]);
     attachSoundboard(env.SOUNDBOARD, process.env.SOUNDBOARD_TOKEN);

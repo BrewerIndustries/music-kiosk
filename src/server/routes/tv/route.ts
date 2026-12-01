@@ -5,6 +5,7 @@ import { upNext } from "@/lib/queue";
 import { snapshot } from "@/lib/engine";
 import { getSetting } from "@/lib/db";
 import { getSettings, guestBase } from "@/lib/settings";
+import { tickerList } from "@/lib/niceList";
 
 export const dynamic = "force-dynamic";
 
@@ -76,6 +77,7 @@ export function GET(req: NextRequest) {
       nowPlaying,
       upNext: [...next, ...then.map((t) => ({ title: t.title, subtitle: t.subtitle, art: t.art, requestedBy: null }))],
       request,
+      niceList: tickerList(settings.niceTickerOn),
     });
   })();
 }

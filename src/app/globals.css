@@ -397,3 +397,50 @@ button:disabled { cursor: default; opacity: 0.35; }
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .tv-dedication { animation: none; } }
+
+/* Santa's naughty-or-nice ticker (src/components/NiceTicker.tsx). */
+.nice-ticker {
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  background: linear-gradient(90deg, #7d0f22, #a3152d 18%, #0f4a2c 82%, #0b3a22);
+  border-top: 2px solid var(--gold);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1;
+}
+.nice-label {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  background: #5c0a19;
+  color: var(--gold);
+  font-size: 1.15em;
+  box-shadow: 6px 0 12px rgba(0, 0, 0, 0.45);
+  z-index: 1;
+  white-space: nowrap;
+}
+.nice-track { flex: 1; min-width: 0; overflow: hidden; }
+.nice-run {
+  display: inline-flex;
+  white-space: nowrap;
+  will-change: transform;
+  animation: nice-scroll linear infinite;
+}
+.nice-item { display: inline-flex; align-items: center; gap: 0.5em; padding: 0.6em 1.4em; }
+.nice-item::after { content: "✦"; margin-left: 1.4em; color: var(--gold); opacity: 0.7; }
+.nice-name { font-weight: 600; }
+.nice-verdict {
+  border-radius: 999px;
+  padding: 0.25em 0.6em;
+  font-size: 0.8em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.nice-nice .nice-verdict { background: #e9f7ee; color: #0f5a34; }
+.nice-naughty .nice-verdict { background: #1d1d1d; color: #ff8a8a; box-shadow: inset 0 0 0 1px #ff8a8a; }
+@keyframes nice-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.nice-ticker-tv { font-size: 2.6vh; border-top-width: 0.4vh; }
+.nice-ticker-tv .nice-label { padding: 0 2vh; }

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { call } from "@/lib/client";
 import { PlaylistPicker } from "./PlaylistPicker";
 import type { KioskState, Notify } from "./types";
@@ -104,6 +105,25 @@ export function SettingsPanel({
             <button className="btn" onClick={onClaimAudio}>Use this device</button>
           )}
         </div>
+      </section>
+
+      <section className="card space-y-3 p-4 text-sm">
+        <h2 className="section-title">🎅 Naughty or nice ticker</h2>
+        <label className="flex items-center justify-between gap-4">
+          <span>
+            Show Santa&apos;s list
+            <span className="block text-xs text-muted">
+              Scrolls every guest&apos;s name along the bottom of the kiosk and the TV screen, marked naughty or nice.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            className="h-5 w-5 accent-[var(--accent)]"
+            checked={s?.niceTickerOn ?? true}
+            onChange={(e) => save({ niceTickerOn: e.target.checked })}
+          />
+        </label>
+        <Link className="btn inline-flex" href="/naughty-nice">Edit the list →</Link>
       </section>
 
       <DoNotPlaySection state={state} notify={notify} />

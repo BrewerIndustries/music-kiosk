@@ -40,6 +40,9 @@ export type KioskState = {
   clip?: (QueueItem & { startMs?: number }) | null; // startMs: pick a YouTube song back up there
   isAudioHost?: boolean;
   settings?: KioskSettings;
+  niceList?: NiceTicker | null;
 };
 
 export type Notify = (msg: string) => void;
+
+export type NiceTicker = { name: string; verdict: "nice" | "naughty" }[];

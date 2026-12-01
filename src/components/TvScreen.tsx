@@ -4,6 +4,8 @@
 // the QR code guests scan to request a song. Read-only; polls /api/tv.
 import { useEffect, useState } from "react";
 import { fmtTime } from "@/lib/client";
+import { NiceTicker } from "./NiceTicker";
+import type { NiceTicker as NiceList } from "./types";
 
 type Song = { title: string; subtitle: string; art: string | null; requestedBy: string | null };
 type Tv = {
@@ -20,6 +22,7 @@ type Tv = {
     | null;
   upNext: Song[];
   request: { url: string; svg: string } | null;
+  niceList?: NiceList | null;
 };
 
 const POLL_MS = 2000;
@@ -47,6 +50,13 @@ const DEMO: Tv = {
     url: "https://example.com",
     svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#fff"/><path d="M1 1h3v3H1zM6 1h3v3H6zM1 6h3v3H1zM6 6h1v1H6zM8 7h1v2H8z" fill="#000"/></svg>',
   },
+  niceList: [
+    { name: "Aunt Linda", verdict: "nice" },
+    { name: "Jake", verdict: "naughty" },
+    { name: "Maria", verdict: "nice" },
+    { name: "Uncle Bob", verdict: "naughty" },
+    { name: "Grandma", verdict: "nice" },
+  ],
 };
 
 export function TvScreen() {
@@ -121,16 +131,17 @@ export function TvScreen() {
   const np = tv?.nowPlaying ?? null;
   const progress = np ? Math.min(np.durationMs, np.progressMs + (np.isPlaying ? now - tv!.fetchedAt : 0)) : 0;
   const pct = np?.durationMs ? (progress / np.durationMs) * 100 : 0;
+  const ticker = tv?.niceList?.length ? tv.niceList : null;
 
   return (
     <Shell art={np?.art ?? null}>
       {tv && code !== "demo" && now - tv.fetchedAt > 10_000 && (
         // Lost touch with the kiosk: say so rather than freeze silently on the last song.
-        <div className="absolute bottom-[1vh] left-[1vh] z-10 rounded-full bg-black/60 px-[1.4vh] py-[0.5vh] text-[1.6vh] text-[#cfe3d5]">
+        <div className={`absolute left-[1vh] z-20 rounded-full ${ticker ? "bottom-[7vh]" : "bottom-[1vh]"} bg-black/60 px-[1.4vh] py-[0.5vh] text-[1.6vh] text-[#cfe3d5]`}>
           ⟳ Reconnecting…
         </div>
       )}
-      <div className="grid h-full grid-rows-[1fr_auto] gap-[3vh] px-[4vh] pb-[4vh] pt-[9vh]">
+      <div className={`grid h-full grid-rows-[1fr_auto] gap-[3vh] px-[4vh] pt-[9vh] ${ticker ? "pb-[9vh]" : "pb-[4vh]"}`}>
         {np ? (
           <div className="flex min-h-0 items-center gap-[5vw]">
             <div className="relative shrink-0">
@@ -208,6 +219,7 @@ export function TvScreen() {
           )}
         </div>
       </div>
+      {ticker && <NiceTicker list={ticker} size="tv" className="absolute inset-x-0 bottom-0 z-10" />}
     </Shell>
   );
 }

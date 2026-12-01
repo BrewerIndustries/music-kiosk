@@ -12,6 +12,7 @@ import { GuestsPanel } from "./GuestsPanel";
 import { SettingsPanel } from "./SettingsPanel";
 import type { KioskState } from "./types";
 import { SignIn } from "./Account";
+import { NiceTicker } from "./NiceTicker";
 
 type Tab = "queue" | "search" | "sounds" | "guests" | "settings";
 
@@ -242,6 +243,7 @@ export function Kiosk({ envLabel }: { envLabel: string | null }) {
 
   const queueCount = state.upNext?.length ?? 0;
   const pendingCount = state.pending?.length ?? 0;
+  const ticker = state.niceList?.length ? state.niceList : null;
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -283,7 +285,7 @@ export function Kiosk({ envLabel }: { envLabel: string | null }) {
         </nav>
       </header>
 
-      <main className="mx-auto grid w-full max-w-7xl flex-1 gap-4 px-4 pb-24 pt-4 sm:px-6 sm:pb-8 lg:grid-cols-[minmax(340px,420px)_1fr]">
+      <main className={`mx-auto grid w-full max-w-7xl flex-1 gap-4 px-4 ${ticker ? "pb-36 sm:pb-16" : "pb-24 sm:pb-8"} pt-4 sm:px-6 lg:grid-cols-[minmax(340px,420px)_1fr]`}>
         <div className="space-y-4">
           <NowPlaying state={state} notify={notify} sdkDeviceId={sdk.deviceId} />
           <div className="hidden lg:block">
@@ -292,6 +294,13 @@ export function Kiosk({ envLabel }: { envLabel: string | null }) {
         </div>
         <div className="min-w-0 space-y-4">{main}</div>
       </main>
+
+      {ticker && (
+        <NiceTicker
+          list={ticker}
+          className="fixed inset-x-0 bottom-[calc(57px+env(safe-area-inset-bottom))] z-10 sm:bottom-0"
+        />
+      )}
 
       {/* Phone tab bar */}
       <nav className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
@@ -331,7 +340,7 @@ export function Kiosk({ envLabel }: { envLabel: string | null }) {
       )}
 
       {toast && (
-        <div className="fixed inset-x-0 bottom-20 z-40 flex justify-center px-4 sm:bottom-6">
+        <div className={`fixed inset-x-0 z-40 flex justify-center px-4 ${ticker ? "bottom-32 sm:bottom-16" : "bottom-20 sm:bottom-6"}`}>
           <div className="rounded-full bg-ink px-4 py-2 text-sm text-bg shadow-lg">{toast}</div>
         </div>
       )}

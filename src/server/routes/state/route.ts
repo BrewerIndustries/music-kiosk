@@ -6,6 +6,7 @@ import { ytConfig, ytConnected, ytUser } from "@/lib/youtube";
 import { getSetting } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { currentUser } from "@/lib/auth";
+import { tickerList } from "@/lib/niceList";
 
 export const dynamic = "force-dynamic";
 
@@ -38,5 +39,6 @@ export function GET(req: NextRequest) {
     clip: clip ? { ...clip, startMs: youtubeResumeMs(clip) } : null,
     isAudioHost,
     settings: getSettings(),
+    niceList: tickerList(getSettings().niceTickerOn),
   });
 }

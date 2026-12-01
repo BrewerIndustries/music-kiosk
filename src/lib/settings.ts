@@ -23,6 +23,7 @@ export type KioskSettings = {
   youtubeEnabled: boolean; // YouTube search/playlists on the kiosk (off = Spotify only)
   doNotPlay: DoNotPlay[]; // songs / artists that never play (see isBlocked)
   dedicationsOn: boolean; // guests can add a dedication, shown on the TV screen
+  niceTickerOn: boolean; // the naughty-or-nice guest ticker along the bottom (kiosk + TV)
 };
 
 // The do-not-play list: a song (by Spotify uri) or an artist (by name, matched
@@ -91,6 +92,7 @@ export function getSettings(): KioskSettings {
     youtubeEnabled: getSetting("youtube_enabled") === "1",
     doNotPlay: readDoNotPlay(),
     dedicationsOn: getSetting("dedications_on") !== "0",
+    niceTickerOn: getSetting("nice_ticker_on") !== "0",
   };
 }
 
@@ -114,6 +116,7 @@ export function updateSettings(p: Record<string, unknown>) {
     setSetting("song_transition_ms", String(Math.max(0, Math.min(12_000, Math.round(p.songTransitionMs)))));
   if (typeof p.youtubeEnabled === "boolean") setSetting("youtube_enabled", p.youtubeEnabled ? "1" : "0");
   if (typeof p.dedicationsOn === "boolean") setSetting("dedications_on", p.dedicationsOn ? "1" : "0");
+  if (typeof p.niceTickerOn === "boolean") setSetting("nice_ticker_on", p.niceTickerOn ? "1" : "0");
   // Do-not-play: { addDoNotPlay: entry } / { removeDoNotPlay: index }.
   const add = p.addDoNotPlay as Record<string, unknown> | undefined;
   if (add && typeof add === "object") {

@@ -248,6 +248,15 @@ It's a responsive web app: every feature works on a **laptop, iPad, or phone**. 
   kiosk screen), re-synced when it drifts more than 2.5 s and paused with it
   ([TvVideo.tsx](src/components/TvVideo.tsx)). Previews with sample data:
   `/tv?code=demo` and `/tv?code=demo-youtube`.
+- **Naughty or nice ticker** (*Settings ▸ Naughty or nice ticker*, setting
+  `nice_ticker_on`, on by default): "🎅 Santa's List" scrolls every guest's name along
+  the bottom of the kiosk and the TV screen, each tagged 🎁 Nice or 🪨 Naughty
+  ([NiceTicker.tsx](src/components/NiceTicker.tsx), transform-only animation). Edited
+  on **`/naughty-nice`** (signed-in accounts): add, rename, remove, flip each verdict,
+  or mark everyone nice / naughty / 🎲 "Santa decides" (coin toss). Table `nice_list`
+  ([niceList.ts](src/lib/niceList.ts)), seeded once (setting `nice_list_seeded`) with
+  the 48 named guests coming to the wedding, all nice; `/api/nice-list[/<id>]`. The
+  list rides along in `/api/state` and `/api/tv` only while the ticker is on.
 - **Event log, summary, keepsake** (*Settings ▸ Event*): every song that plays for
   ≥ 10 s (Spotify or YouTube) goes into the `plays` table with its start time, who
   requested it and the dedication. Pick a from/to range to see a summary (songs,
