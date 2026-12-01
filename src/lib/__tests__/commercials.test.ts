@@ -11,8 +11,35 @@ const MIN = 60_000;
 beforeEach(() => store.clear());
 
 describe("TV commercials", () => {
-  it("starts with leftovers + pizza, both on", () => {
-    expect(listCommercials().map((c) => [c.id, c.on])).toEqual([["leftovers", true], ["pizza", true]]);
+  it("starts with leftovers, pizza, casino and photos, all on", () => {
+    expect(listCommercials().map((c) => [c.id, c.on])).toEqual([
+      ["leftovers", true],
+      ["pizza", true],
+      ["casino", true],
+      ["photos", true],
+    ]);
+    expect(listCommercials().find((c) => c.id === "photos")?.link).toMatch(/^https:\/\/app\.wedding\.studio\//);
+  });
+  it("tops up an already-saved list with the new ones once, keeping edits", () => {
+    store.set("commercials", JSON.stringify([{ id: "pizza", emoji: "🍕", title: "Pizza!", body: "", on: false, until: "21:30" }]));
+    expect(listCommercials().map((c) => c.id)).toEqual(["pizza", "casino", "photos"]);
+    expect(listCommercials()[0]).toMatchObject({ title: "Pizza!", on: false, until: "21:30" });
+    editCommercials({ remove: "casino" });
+    expect(listCommercials().map((c) => c.id)).toEqual(["pizza", "photos"]); // stays deleted
+  });
+  it("a fresh kiosk that deletes a new one before saving doesn't get it back", () => {
+    editCommercials({ remove: "photos" });
+    expect(listCommercials().map((c) => c.id)).not.toContain("photos");
+  });
+  it("links: https only; the TV gets the link with the commercial", () => {
+    expect(editCommercials({ update: "pizza", link: "http://x.com" })).toMatch(/https/);
+    expect(editCommercials({ update: "pizza", link: "javascript:alert(1)" })).toMatch(/https/);
+    editCommercials({ update: "pizza", link: "https://example.com/menu" });
+    editCommercials({ showNow: "pizza" });
+    expect(currentCommercial()?.link).toBe("https://example.com/menu");
+    editCommercials({ update: "pizza", link: "" });
+    expect(listCommercials().find((c) => c.id === "pizza")?.link).toBeNull();
+    expect(editCommercials({ add: { title: "No link" } })).toBeNull();
   });
   it("shows one for `secs`, then `gapMin` of music, then the next, taking turns", () => {
     editCommercials({ gapMin: 5, secs: 15 });
@@ -22,11 +49,11 @@ describe("TV commercials", () => {
     expect(currentCommercial(t0 + 14_000)?.id).toBe("leftovers");
     expect(currentCommercial(t0 + 15_000)).toBeNull(); // the gap starts as it ends
     expect(currentCommercial(t0 + 15_000 + 5 * MIN - 1)).toBeNull(); // a full 5 min gap
-    expect(currentCommercial(t0 + block)?.id).toBe("pizza");
-    expect(currentCommercial(t0 + 2 * block)?.id).toBe("leftovers");
+    const turns = [0, 1, 2, 3, 4].map((n) => currentCommercial(t0 + n * block)?.id);
+    expect(turns).toEqual(["leftovers", "pizza", "casino", "photos", "leftovers"]);
   });
   it("skips the ones switched off, and shows nothing when all are off", () => {
-    editCommercials({ update: "leftovers", on: false });
+    for (const id of ["leftovers", "casino", "photos"]) editCommercials({ update: id, on: false });
     const t0 = 1000 * (15_000 + 4 * MIN); // default timing: 15 s + 4 min
     expect(currentCommercial(t0)?.id).toBe("pizza");
     editCommercials({ update: "pizza", on: false });
@@ -45,7 +72,7 @@ describe("TV commercials", () => {
     const added = listCommercials().at(-1)!;
     expect(added).toMatchObject({ emoji: "💃", title: "Last dance at 10:45!", on: true });
     editCommercials({ remove: added.id });
-    expect(listCommercials()).toHaveLength(2);
+    expect(listCommercials()).toHaveLength(4);
   });
 
   // Wedding night, Central time (UTC−6 in December).
@@ -67,7 +94,7 @@ describe("TV commercials", () => {
   });
   it("leaves a commercial out of the rotation outside its times", () => {
     editCommercials({ gapMin: 1, secs: 30 });
-    editCommercials({ update: "leftovers", on: false });
+    for (const id of ["leftovers", "casino", "photos"]) editCommercials({ update: id, on: false });
     editCommercials({ update: "pizza", until: "21:30" });
     expect(currentCommercial(at("21:00"))?.id).toBe("pizza");
     expect(currentCommercial(at("21:31"))).toBeNull();

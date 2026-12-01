@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 
 let qrCache: { url: string; svg: string } | null = null;
 let niceQrCache: { url: string; svg: string } | null = null;
+const adQrCache = new Map<string, string>(); // commercial link → QR svg
 
 // GET /api/tv?code= — the TV "now playing" screen (/tv): the song, how far in, who
 // asked for it and their dedication, the next few songs, and the request QR code.
@@ -83,13 +84,27 @@ export function GET(req: NextRequest) {
         niceQrCache = { url, svg: await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" }) };
       nice = { url, svg: niceQrCache.svg };
     }
+    // A commercial with a link carries a QR code to it.
+    const ad = currentCommercial(now);
+    let commercial = null;
+    if (ad) {
+      let qrSvg: string | null = null;
+      if (ad.link) {
+        qrSvg = adQrCache.get(ad.link) ?? null;
+        if (!qrSvg) {
+          qrSvg = await QRCode.toString(ad.link, { type: "svg", margin: 1, errorCorrectionLevel: "M" });
+          adQrCache.set(ad.link, qrSvg);
+        }
+      }
+      commercial = { ...ad, qrSvg };
+    }
     return NextResponse.json({
       ok: true,
       nowPlaying,
       upNext: [...next, ...then.map((t) => ({ title: t.title, subtitle: t.subtitle, art: t.art, requestedBy: null }))],
       request,
       niceQr: nice,
-      commercial: currentCommercial(now),
+      commercial,
       niceList: tickerList(settings.niceTickerOn),
     });
   })();

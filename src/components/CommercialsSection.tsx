@@ -14,6 +14,7 @@ type Commercial = {
   on: boolean;
   from?: string | null;
   until?: string | null;
+  link?: string | null; // the TV shows a QR code to it
   live?: boolean; // inside its scheduled times right now (missing from an older server)
 };
 type Data = { list: Commercial[]; gapMin?: number; secs?: number; showing: { id: string; until: number } | null };
@@ -87,6 +88,11 @@ export function CommercialsSection({ notify }: { notify: Notify }) {
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold">{c.title}</div>
                   {c.body && <div className="mt-0.5 text-xs text-muted">{c.body}</div>}
+                  {c.link && (
+                    <a className="mt-0.5 block truncate text-xs text-gold underline" href={c.link} target="_blank" rel="noreferrer">
+                      ▦ QR code → {c.link.replace(/^https:\/\//, "")}
+                    </a>
+                  )}
                   <Status c={c} />
                 </div>
                 <input
@@ -136,10 +142,16 @@ export function CommercialsSection({ notify }: { notify: Notify }) {
   );
 }
 
-type Fields = { emoji: string; title: string; body: string };
+type Fields = { emoji: string; title: string; body: string; link: string };
 
-function CommercialForm({ initial, onSave, onCancel }: { initial: Fields; onSave: (v: Fields) => void; onCancel: () => void }) {
-  const [v, setV] = useState<Fields>({ emoji: initial.emoji, title: initial.title, body: initial.body });
+function CommercialForm({
+  initial,
+  onSave,
+  onCancel,
+}: {
+  initial: Omit<Fields, "link"> & { link?: string | null };
+  onSave: (v: Fields) => void; onCancel: () => void }) {
+  const [v, setV] = useState<Fields>({ emoji: initial.emoji, title: initial.title, body: initial.body, link: initial.link ?? "" });
   return (
     <form
       className="space-y-2 rounded-lg bg-bg p-3"
@@ -158,6 +170,15 @@ function CommercialForm({ initial, onSave, onCancel }: { initial: Fields; onSave
         maxLength={300}
         value={v.body}
         onChange={(e) => setV({ ...v, body: e.target.value })}
+      />
+      <input
+        className="input w-full"
+        type="url"
+        inputMode="url"
+        placeholder="Link for a QR code (optional) — https://…"
+        maxLength={500}
+        value={v.link}
+        onChange={(e) => setV({ ...v, link: e.target.value })}
       />
       <div className="flex gap-2">
         <button className="btn btn-primary" disabled={!v.title.trim()}>Save</button>

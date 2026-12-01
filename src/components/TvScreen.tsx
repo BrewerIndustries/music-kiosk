@@ -27,7 +27,15 @@ type Tv = {
   niceQr?: { url: string; svg: string } | null;
   commercial?: Commercial | null;
 };
-type Commercial = { id: string; emoji: string; title: string; body: string; until: number };
+type Commercial = {
+  id: string;
+  emoji: string;
+  title: string;
+  body: string;
+  until: number;
+  link?: string | null;
+  qrSvg?: string | null; // a big QR code to `link`
+};
 
 const POLL_MS = 2000;
 
@@ -80,6 +88,22 @@ export function TvScreen() {
     if (!code) return;
     // /tv?code=demo: sample data, to see the look without live music.
     // /tv?code=demo-ad: the same, with a commercial on.
+    // /tv?code=demo-ad-qr: a commercial with a QR code (sample QR).
+    if (code === "demo-ad-qr") {
+      setTv({
+        ...DEMO,
+        commercial: {
+          id: "demo-qr",
+          emoji: "📸",
+          title: "Share your pictures!",
+          body: "Scan to add your photos and videos to Dan & Hannah's wedding album. Blurry ones welcome.",
+          until: Date.now() + 15_000,
+          qrSvg: DEMO.request!.svg,
+        },
+        fetchedAt: Date.now(),
+      });
+      return;
+    }
     if (code === "demo" || code === "demo-ad") {
       const commercial =
         code === "demo-ad"
@@ -257,14 +281,34 @@ export function TvScreen() {
 // runs to the server's end time; opacity/transform animations only.
 function CommercialBreak({ ad }: { ad: Commercial }) {
   const [ms] = useState(() => Math.max(1000, ad.until - Date.now()));
-  return (
-    <div className="tv-ad absolute inset-0 z-30 flex flex-col items-center justify-center px-[8vw] text-center">
+  const text = (
+    <>
       <div className="tv-ad-tag rounded-full px-[2.4vh] py-[0.8vh] text-[2.2vh] font-semibold uppercase tracking-[0.3em]">
         📺 A word from the North Pole
       </div>
-      <div className="tv-ad-emoji mt-[4vh] text-[18vh] leading-none">{ad.emoji}</div>
-      <h1 className="festive tv-glow mt-[3vh] text-[9vh] leading-[1.05] text-gold">{ad.title}</h1>
+      <div className={`tv-ad-emoji leading-none ${ad.qrSvg ? "mt-[3vh] text-[13vh]" : "mt-[4vh] text-[18vh]"}`}>{ad.emoji}</div>
+      <h1 className={`festive tv-glow mt-[3vh] leading-[1.05] text-gold ${ad.qrSvg ? "text-[8vh]" : "text-[9vh]"}`}>{ad.title}</h1>
       {ad.body && <p className="mt-[2.4vh] max-w-[70vw] text-[4.2vh] leading-snug text-[#f3efe4]">{ad.body}</p>}
+    </>
+  );
+  return (
+    <div className="tv-ad absolute inset-0 z-30 flex items-center justify-center px-[6vw]">
+      {ad.qrSvg ? (
+        // With a link: the message on the left, a big QR code on the right.
+        <div className="flex w-full items-center justify-center gap-[6vw]">
+          <div className="flex min-w-0 max-w-[52vw] flex-col items-center text-center">{text}</div>
+          <div className="tv-qr shrink-0 rounded-[2.4vh] p-[1.6vh] text-center">
+            <div className="rounded-[1.4vh] bg-white p-[1.4vh]">
+              <div className="h-[46vh] w-[46vh] [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: ad.qrSvg }} />
+            </div>
+            <div className="festive mt-[1.2vh] rounded-[1vh] bg-[#a3152d] px-[1vh] py-[0.8vh] text-[3.2vh] leading-none text-white shadow">
+              📱 Scan me!
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center text-center">{text}</div>
+      )}
       <div className="absolute inset-x-[20vw] bottom-[6vh] h-[0.8vh] overflow-hidden rounded-full bg-white/15">
         <div className="tv-ad-timer h-full rounded-full" style={{ animationDuration: `${ms}ms` }} />
       </div>

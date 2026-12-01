@@ -15,6 +15,7 @@ export type Commercial = {
   on: boolean;
   from?: string | null;
   until?: string | null;
+  link?: string | null; // optional https link — the TV shows a big QR code to it
 };
 
 // The wedding is in San Antonio: schedule times are Central time, whatever the
@@ -61,24 +62,65 @@ const SEED: Commercial[] = [
     body: "Hot pizza lands at 9:30 PM. Keep rolling those dice — fuel is on the way.",
     on: true,
   },
+  {
+    id: "casino",
+    emoji: "🎰🃏",
+    title: "Casino night opens at 7 PM!",
+    body: "The tables are open upstairs. The top 3 chip stacks at 10 PM win prizes — so bet big. It's not your money.",
+    on: true,
+  },
+  {
+    id: "photos",
+    emoji: "📸",
+    title: "Share your pictures!",
+    body: "Scan to add your photos and videos to Dan & Hannah's wedding album. Blurry ones welcome.",
+    on: true,
+    link: "https://app.wedding.studio/albums/IqyhgQu9Jl?direct=1",
+  },
 ];
 
 // A fresh copy each time: edits change the copy and save it, never the defaults.
 const seed = () => SEED.map((c) => ({ ...c }));
 
+// Commercials added to SEED after a kiosk already saved its own list are topped
+// up once (by id), so an edited list still gets them — and a deleted one stays gone.
+const SEED_VERSION = 2;
+const ADDED_IN: Record<string, number> = { casino: 2, photos: 2 };
+
 export function listCommercials(): Commercial[] {
   const raw = getSetting("commercials");
   if (!raw) return seed();
+  let list: Commercial[];
   try {
     const v = JSON.parse(raw);
-    return Array.isArray(v) ? v : seed();
+    list = Array.isArray(v) ? v : seed();
   } catch {
     return seed();
   }
+  const had = Number(getSetting("commercials_seed_v") ?? 1);
+  if (had < SEED_VERSION) {
+    for (const c of seed())
+      if ((ADDED_IN[c.id] ?? 1) > had && !list.some((x) => x.id === c.id)) list.push(c);
+    save(list);
+  }
+  return list;
 }
+
+// https only, so a QR on the TV can't point anywhere odd.
+const cleanLink = (v: unknown): string | null | undefined => {
+  if (v === null || v === undefined || (typeof v === "string" && !v.trim())) return null;
+  if (typeof v !== "string") return undefined;
+  try {
+    const u = new URL(v.trim());
+    return u.protocol === "https:" && v.length <= 500 ? u.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 function save(list: Commercial[]) {
   setSetting("commercials", JSON.stringify(list));
+  setSetting("commercials_seed_v", String(SEED_VERSION)); // this list has seen every seed
 }
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -98,12 +140,15 @@ export function editCommercials(b: Record<string, unknown>): string | null {
     const title = str((b.add as Record<string, unknown>).title, 80);
     if (!title) return "Give it a headline.";
     if (list.length >= 30) return "That's a lot of commercials — remove one first.";
+    const link = cleanLink((b.add as Record<string, unknown>).link);
+    if (link === undefined) return "Links need to start with https://";
     list.push({
       id: crypto.randomUUID().slice(0, 8),
       emoji: str((b.add as Record<string, unknown>).emoji, 16) || "📣",
       title,
       body: str((b.add as Record<string, unknown>).body, 300),
       on: true,
+      link,
     });
     save(list);
   }
@@ -118,6 +163,11 @@ export function editCommercials(b: Record<string, unknown>): string | null {
     }
     if (b.body !== undefined) c.body = str(b.body, 300);
     if (b.emoji !== undefined) c.emoji = str(b.emoji, 16);
+    if ("link" in b) {
+      const l = cleanLink(b.link);
+      if (l === undefined) return "Links need to start with https://";
+      c.link = l;
+    }
     for (const k of ["from", "until"] as const)
       if (k in b) {
         const t = hhmm(b[k]);
@@ -141,7 +191,7 @@ export function editCommercials(b: Record<string, unknown>): string | null {
 // of the normal screen, then the next one.
 export function currentCommercial(now = Date.now()) {
   const list = listCommercials();
-  const pick = (c: Commercial, until: number) => ({ id: c.id, emoji: c.emoji, title: c.title, body: c.body, until });
+  const pick = (c: Commercial, until: number) => ({ id: c.id, emoji: c.emoji, title: c.title, body: c.body, link: c.link ?? null, until });
   try {
     const forced = JSON.parse(getSetting("commercial_now") ?? "null") as { id: string; until: number } | null;
     const c = forced && forced.until > now && list.find((x) => x.id === forced.id);

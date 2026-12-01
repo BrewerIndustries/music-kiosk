@@ -271,10 +271,13 @@ It's a responsive web app: every feature works on a **laptop, iPad, or phone**. 
   default 4), then the next. Each can also have
   **Turn on at / Turn off at** times (Central, `PARTY_TZ`; either optional,
   past-midnight windows work) — outside them it sits out of the rotation; "Show
-  now" ignores them. Seeded with
-  leftovers/cookies and late-night pizza at 9:30. Stored as JSON in setting
+  now" ignores them. An optional **link** (https only)
+  puts a big QR code to it beside the message. Seeded with leftovers/cookies,
+  late-night pizza at 9:30, casino tables at 7 PM (top-3 prizes at 10), and "share
+  your pictures" with a QR to the wedding.studio album; commercials added later reach
+  kiosks that already saved a list once (`commercials_seed_v`), so deleted ones stay gone. Stored as JSON in setting
   `commercials` ([commercials.ts](src/lib/commercials.ts)); `/api/tv` returns the one
-  on now; `/api/commercials` for Settings. Preview: `/tv?code=demo-ad`.
+  on now; `/api/commercials` for Settings. Preview: `/tv?code=demo-ad`, and `/tv?code=demo-ad-qr` for one with a QR code.
 - **Event log, summary, keepsake** (*Settings ▸ Event*): every song that plays for
   ≥ 10 s (Spotify or YouTube) goes into the `plays` table with its start time, who
   requested it and the dedication. Pick a from/to range to see a summary (songs,
