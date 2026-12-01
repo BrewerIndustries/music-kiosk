@@ -85,13 +85,13 @@ const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice
 
 export function commercialTiming() {
   return {
-    everyMin: Number(getSetting("commercial_every_min") ?? 4), // one comes on every N minutes
+    gapMin: Number(getSetting("commercial_gap_min") ?? 4), // minutes of music between one commercial and the next
     secs: Number(getSetting("commercial_secs") ?? 15), // and stays up this long
   };
 }
 
 // One admin action: { add }, { update: id, … }, { remove: id }, { showNow: id },
-// { stop: true }, { everyMin, secs }. Returns an error message or null.
+// { stop: true }, { gapMin, secs }. Returns an error message or null.
 export function editCommercials(b: Record<string, unknown>): string | null {
   const list = listCommercials();
   if (b.add) {
@@ -130,14 +130,15 @@ export function editCommercials(b: Record<string, unknown>): string | null {
   if (typeof b.showNow === "string" && list.some((x) => x.id === b.showNow))
     setSetting("commercial_now", JSON.stringify({ id: b.showNow, until: Date.now() + commercialTiming().secs * 1000 }));
   if (b.stop === true) setSetting("commercial_now", null);
-  if (typeof b.everyMin === "number") setSetting("commercial_every_min", String(Math.max(1, Math.min(60, Math.round(b.everyMin)))));
+  if (typeof b.gapMin === "number") setSetting("commercial_gap_min", String(Math.max(1, Math.min(60, Math.round(b.gapMin)))));
   if (typeof b.secs === "number") setSetting("commercial_secs", String(Math.max(5, Math.min(120, Math.round(b.secs)))));
   return null;
 }
 
 // What the TV shows right now, if anything. A "Show now" from Settings wins (even
 // outside its times); otherwise the ones switched on AND inside their scheduled
-// times take turns: the first `secs` of every `everyMin` block.
+// times take turns, one after another: `secs` of commercial, then `gapMin` minutes
+// of the normal screen, then the next one.
 export function currentCommercial(now = Date.now()) {
   const list = listCommercials();
   const pick = (c: Commercial, until: number) => ({ id: c.id, emoji: c.emoji, title: c.title, body: c.body, until });
@@ -148,8 +149,8 @@ export function currentCommercial(now = Date.now()) {
   } catch {}
   const on = list.filter((c) => c.on && inWindow(c, now));
   if (!on.length) return null;
-  const { everyMin, secs } = commercialTiming();
-  const block = everyMin * 60_000;
+  const { gapMin, secs } = commercialTiming();
+  const block = secs * 1000 + gapMin * 60_000;
   const slot = Math.floor(now / block);
   if (now - slot * block >= secs * 1000) return null;
   return pick(on[slot % on.length], slot * block + secs * 1000);

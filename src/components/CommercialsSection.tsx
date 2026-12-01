@@ -16,7 +16,7 @@ type Commercial = {
   until?: string | null;
   live?: boolean; // inside its scheduled times right now (missing from an older server)
 };
-type Data = { list: Commercial[]; everyMin: number; secs: number; showing: { id: string; until: number } | null };
+type Data = { list: Commercial[]; gapMin?: number; secs?: number; showing: { id: string; until: number } | null };
 
 export function CommercialsSection({ notify }: { notify: Notify }) {
   const [data, setData] = useState<Data | null>(null);
@@ -53,20 +53,20 @@ export function CommercialsSection({ notify }: { notify: Notify }) {
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="flex items-center justify-between gap-3 rounded-lg bg-bg px-3 py-2">
           <span>
-            Frequency
-            <span className="block text-xs text-muted">One comes on every…</span>
+            Time between commercials
+            <span className="block text-xs text-muted">Music only, then the next one</span>
           </span>
           <span className="flex items-center gap-1.5 whitespace-nowrap">
-            <NumberField value={data.everyMin} min={1} max={60} onSave={(v) => send({ everyMin: v }, "Saved")} /> min
+            <NumberField value={data.gapMin ?? 4} min={1} max={60} onSave={(v) => send({ gapMin: v }, "Saved")} /> min
           </span>
         </label>
         <label className="flex items-center justify-between gap-3 rounded-lg bg-bg px-3 py-2">
           <span>
             Duration
-            <span className="block text-xs text-muted">Each stays on screen for…</span>
+            <span className="block text-xs text-muted">Each one stays on screen</span>
           </span>
           <span className="flex items-center gap-1.5 whitespace-nowrap">
-            <NumberField value={data.secs} min={5} max={120} onSave={(v) => send({ secs: v }, "Saved")} /> sec
+            <NumberField value={data.secs ?? 15} min={5} max={120} onSave={(v) => send({ secs: v }, "Saved")} /> sec
           </span>
         </label>
       </div>

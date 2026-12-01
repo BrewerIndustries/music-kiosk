@@ -266,8 +266,9 @@ It's a responsive web app: every feature works on a **laptop, iPad, or phone**. 
   Try it with sample names at `/nice?code=demo`.
 - **TV commercials** (*Settings ▸ TV commercials*): full-screen announcements that
   take over the TV screen. Each has an on/off switch, Edit, Delete and "▶ Show now on
-  TV"; "+ New commercial" adds more. The ones switched on take turns — **Frequency**
-  (one every N min, default 4) and **Duration** (N s, default 15). Each can also have
+  TV"; "+ New commercial" adds more. The ones switched on take turns, one after another: **Duration** (N s on screen,
+  default 15), then **Time between commercials** (N min of the normal screen,
+  default 4), then the next. Each can also have
   **Turn on at / Turn off at** times (Central, `PARTY_TZ`; either optional,
   past-midnight windows work) — outside them it sits out of the rotation; "Show
   now" ignores them. Seeded with
