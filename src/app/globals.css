@@ -272,11 +272,10 @@ button:disabled { cursor: default; opacity: 0.35; }
 }
 
 /* TV "now playing" screen (src/components/TvScreen.tsx). Sized in vh so it fills
-   any TV; no cursor. Evergreen room with cranberry glow, gold tinsel, pine
+   any TV; the mouse cursor stays visible. Evergreen room with cranberry glow, gold tinsel, pine
    garlands, a candy-cane progress bar and a gift-tag dedication. The album art
    behind is luminosity-only so a purple cover can't turn the room purple. */
 .tv-screen {
-  cursor: none;
   background:
     radial-gradient(ellipse 60% 50% at 0% 100%, rgba(200, 32, 58, 0.45), transparent 70%),
     radial-gradient(ellipse 60% 50% at 100% 0%, rgba(200, 32, 58, 0.35), transparent 70%),

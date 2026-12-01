@@ -240,7 +240,7 @@ It's a responsive web app: every feature works on a **laptop, iPad, or phone**. 
   full-screen now-playing page for a TV or projector. Shows album art (blurred
   behind), the song, progress, "requested by", the dedication, the next 4 songs and
   the request QR. No sign-in needed (party code, like the guest page); polls
-  `/api/tv` every 2 s; asks for a screen wake lock; hides the cursor. Christmas theme:
+  `/api/tv` every 2 s; asks for a screen wake lock; the mouse cursor stays visible. Christmas theme:
   evergreen room with a cranberry glow, pine garlands, a gold/red framed cover with a
   bow and holly, a candy-cane progress bar, the dedication as a gift tag. The album
   art behind is luminosity-only, so the cover's colours can't tint the room. A
