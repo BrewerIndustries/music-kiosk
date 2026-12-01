@@ -31,6 +31,11 @@ export function GuestsPanel({ state, notify }: { state: KioskState; notify: Noti
         <div className="mt-1 text-sm">
           Party code <span className="font-mono font-semibold tracking-widest text-accent">{code}</span>
         </div>
+        {qr && (
+          <a className="btn mt-3 inline-flex" href={qr.url} target="_blank" rel="noreferrer">
+            Open page ↗
+          </a>
+        )}
       </section>
 
       <NiceQrCard code={code} notify={notify} />
