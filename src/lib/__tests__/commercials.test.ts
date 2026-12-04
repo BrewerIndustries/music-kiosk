@@ -11,21 +11,22 @@ const MIN = 60_000;
 beforeEach(() => store.clear());
 
 describe("TV commercials", () => {
-  it("starts with leftovers, pizza, casino and photos, all on", () => {
+  it("starts with leftovers, pizza, casino, photos and uber, all on", () => {
     expect(listCommercials().map((c) => [c.id, c.on])).toEqual([
       ["leftovers", true],
       ["pizza", true],
       ["casino", true],
       ["photos", true],
+      ["uber", true],
     ]);
     expect(listCommercials().find((c) => c.id === "photos")?.link).toMatch(/^https:\/\/app\.wedding\.studio\//);
   });
   it("tops up an already-saved list with the new ones once, keeping edits", () => {
     store.set("commercials", JSON.stringify([{ id: "pizza", emoji: "🍕", title: "Pizza!", body: "", on: false, until: "21:30" }]));
-    expect(listCommercials().map((c) => c.id)).toEqual(["pizza", "casino", "photos"]);
+    expect(listCommercials().map((c) => c.id)).toEqual(["pizza", "casino", "photos", "uber"]);
     expect(listCommercials()[0]).toMatchObject({ title: "Pizza!", on: false, until: "21:30" });
     editCommercials({ remove: "casino" });
-    expect(listCommercials().map((c) => c.id)).toEqual(["pizza", "photos"]); // stays deleted
+    expect(listCommercials().map((c) => c.id)).toEqual(["pizza", "photos", "uber"]); // stays deleted
   });
   it("a fresh kiosk that deletes a new one before saving doesn't get it back", () => {
     editCommercials({ remove: "photos" });
@@ -48,6 +49,12 @@ describe("TV commercials", () => {
     expect(store.get("commercial_secs")).toBeUndefined(); // the 60 s is for this showing only
     editCommercials({ stop: true });
     expect(currentCommercial()?.id).not.toBe("vote-madi");
+  });
+  it("a v2 list gets just the Uber reminder, from 8 PM", () => {
+    store.set("commercials", JSON.stringify([{ id: "pizza", emoji: "🍕", title: "Pizza!", body: "", on: true }]));
+    store.set("commercials_seed_v", "2");
+    expect(listCommercials().map((c) => c.id)).toEqual(["pizza", "uber"]);
+    expect(listCommercials()[1]).toMatchObject({ from: "20:00", link: "https://m.uber.com/" });
   });
   it("links: https only; the TV gets the link with the commercial", () => {
     expect(editCommercials({ update: "pizza", link: "http://x.com" })).toMatch(/https/);
@@ -90,7 +97,7 @@ describe("TV commercials", () => {
     const added = listCommercials().at(-1)!;
     expect(added).toMatchObject({ emoji: "💃", title: "Last dance at 10:45!", on: true });
     editCommercials({ remove: added.id });
-    expect(listCommercials()).toHaveLength(4);
+    expect(listCommercials()).toHaveLength(5);
   });
 
   // Wedding night, Central time (UTC−6 in December).

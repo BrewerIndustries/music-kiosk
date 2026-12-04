@@ -81,6 +81,16 @@ const SEED: Commercial[] = [
     on: true,
     link: "https://app.wedding.studio/albums/IqyhgQu9Jl?direct=1",
   },
+  {
+    id: "uber",
+    emoji: "🚕🦌",
+    title: "Had a little too much fun?",
+    body: "Rudolph is off duty and the sleigh fails a breathalyzer. If you've had one too many eggnogs, call an Uber. Leave the car — come back for it with a clear head and a bag of leftovers.",
+    on: true,
+    from: "20:00",
+    link: "https://m.uber.com/",
+    tag: "🎅 A public service from the North Pole",
+  },
 ];
 
 // Put on the TV by the kiosk's "Vote for Madi" button; never in the rotation.
@@ -99,8 +109,8 @@ const seed = () => SEED.map((c) => ({ ...c }));
 
 // Commercials added to SEED after a kiosk already saved its own list are topped
 // up once (by id), so an edited list still gets them — and a deleted one stays gone.
-const SEED_VERSION = 2;
-const ADDED_IN: Record<string, number> = { casino: 2, photos: 2 };
+const SEED_VERSION = 3;
+const ADDED_IN: Record<string, number> = { casino: 2, photos: 2, uber: 3 };
 
 export function listCommercials(): Commercial[] {
   const raw = getSetting("commercials");
