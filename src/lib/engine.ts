@@ -1,7 +1,7 @@
 // Queue engine runtime: one polling loop per server process. It watches Spotify
 // playback, asks engine-core's decide() what to do, and does it. The kiosk UI reads
 // the cached snapshot from here instead of hitting Spotify itself.
-import { api, getPlayback, isConnected, summarize, SpotifyError, type SpPlayback, type SpTrack, type TrackSummary } from "./spotify";
+import { api, getPlayback, isConnected, summarize, SpotifyError, spotifyCooldownMs, type SpPlayback, type SpTrack, type TrackSummary } from "./spotify";
 import { CLIP_CUT_MS, decide, initialMemory, type Memory } from "./engine-core";
 import { logError, recentErrors } from "./log";
 import { getSettings, isBlocked, updateSettings } from "./settings";
@@ -420,7 +420,8 @@ export function runTick() {
 // backed off (nothing playing, nobody watching).
 export function freshen() {
   const s = state();
-  if (!s.ticking && Date.now() - s.playbackAt > STALE_SNAPSHOT_MS) schedule(0);
+  // Not while Spotify has us on a cool-down: the alarm already waits it out.
+  if (!s.ticking && Date.now() - s.playbackAt > STALE_SNAPSHOT_MS && spotifyCooldownMs() === 0) schedule(0);
 }
 
 // Never two ticks at once: a wake-up that lands mid-tick runs right after it.
@@ -568,9 +569,10 @@ async function tickBody() {
     // The loop retries every few seconds; log each distinct failure once.
     if (message !== s.error) logError("engine", e, e instanceof SpotifyError ? `spotify ${e.endpoint}, HTTP ${e.status}` : undefined);
     s.error = message;
-    delay = e instanceof SpotifyError && e.status === 429 ? 10_000 : 3000;
+    delay = e instanceof SpotifyError && e.status === 429 ? Math.max(10_000, spotifyCooldownMs()) : 3000;
   }
-  if (Date.now() < (s.burstUntil ?? 0)) delay = Math.min(delay, BURST_POLL_MS);
+  if (spotifyCooldownMs() > 0) delay = Math.max(delay, spotifyCooldownMs()); // no burst while rate limited
+  else if (Date.now() < (s.burstUntil ?? 0)) delay = Math.min(delay, BURST_POLL_MS);
   // Nothing playing and no kiosk page open: check in once a minute instead.
   else if (!s.playback?.is_playing && !s.memory.clip && !hostAlive()) delay = Math.max(delay, IDLE_POLL_MS);
   schedule(delay);

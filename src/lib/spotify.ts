@@ -94,6 +94,15 @@ export class SpotifyError extends Error {
   }
 }
 
+// Set when Spotify answers 429; every call waits it out (see api()).
+let cooldownUntil = 0;
+export function spotifyCooldownMs(now = Date.now()) {
+  return Math.max(0, cooldownUntil - now);
+}
+export function _resetSpotifyCooldown() {
+  cooldownUntil = 0;
+}
+
 // Calls the Web API. Returns parsed JSON, or null when there's no JSON body. Player
 // commands (play/pause/next/queue/repeat…) answer 200 with a bare snapshot-id string,
 // not JSON — treat any unparseable success body as "ok, nothing to return". (Parsing
@@ -107,7 +116,12 @@ export async function api<T>(
   const url = new URL(API + path);
   for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined) url.searchParams.set(k, v);
 
-  for (let attempt = 0; attempt < 3; attempt++) {
+  // Rate limited: don't call Spotify at all until it said we may. Retrying early
+  // (every poll from the kiosk and the TV woke the engine) kept the limit going.
+  const wait = spotifyCooldownMs();
+  if (wait > 0) throw new SpotifyError(429, `Spotify asked us to wait — try again in ${Math.ceil(wait / 1000)} s`, `${method} ${path}`);
+
+  for (let attempt = 0; attempt < 2; attempt++) {
     const res = await fetch(url, {
       method,
       headers: {
@@ -124,9 +138,11 @@ export async function api<T>(
       continue;
     }
     if (res.status === 429) {
-      const wait = Number(res.headers.get("retry-after") ?? 1);
-      await new Promise((r) => setTimeout(r, Math.min(wait, 5) * 1000));
-      continue;
+      // Honour Retry-After (at least 10 s, at most 10 min) for every call, then fail.
+      const secs = Number(res.headers.get("retry-after"));
+      const ms = Math.min(600_000, Math.max(10_000, Number.isFinite(secs) ? secs * 1000 : 0));
+      cooldownUntil = Date.now() + ms;
+      throw new SpotifyError(429, `Spotify asked us to wait — try again in ${Math.ceil(ms / 1000)} s`, `${method} ${path}`);
     }
     if (res.status === 204 || res.status === 202) return null;
     const text = await res.text();
@@ -144,7 +160,7 @@ export async function api<T>(
       return null;
     }
   }
-  throw new SpotifyError(429, "rate limited", `${method} ${path}`);
+  throw new SpotifyError(401, "Spotify sign-in expired", `${method} ${path}`);
 }
 
 // ---- Typed slices of the API we use --------------------------------------
