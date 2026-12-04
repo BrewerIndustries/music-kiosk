@@ -35,11 +35,19 @@ describe("Santa's list top-up", () => {
     initNiceList();
     expect(verdictOf("Maddie")).toBe("naughty");
     expect(verdictOf("Bubba")).toBe("nice");
-    expect(listNice()).toHaveLength(3);
+    expect(verdictOf("Harvey")).toBe("naughty");
+    expect(verdictOf("Mo")).toBe("nice");
+    expect(listNice()).toHaveLength(10);
   });
-  it("a fresh list gets the guests plus the top-up", () => {
+  it("a list that already had v2 gets only the v3 names", () => {
+    settings.set("nice_list_seeded", "1");
+    settings.set("nice_list_seed_v", "2");
     initNiceList();
-    expect(listNice()).toHaveLength(WEDDING_GUESTS.length + 2);
+    expect(listNice().map((e) => e.name)).toEqual(["Bailey", "Dusty", "Harvey", "Mo", "Nelson", "Teddy", "Zooey"]);
+  });
+  it("a fresh list gets the guests plus the top-ups", () => {
+    initNiceList();
+    expect(listNice()).toHaveLength(WEDDING_GUESTS.length + 9);
     expect(verdictOf("Maddie")).toBe("naughty");
   });
   it("doesn't re-add someone deleted after the top-up", () => {

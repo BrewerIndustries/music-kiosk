@@ -44,6 +44,13 @@ export function initNiceList() {
 // Later additions, applied once per list (an already-present name is left as is).
 const NICE_TOP_UPS: { v: number; entries: { name: string; verdict: Verdict }[] }[] = [
   { v: 2, entries: [{ name: "Maddie", verdict: "naughty" }, { name: "Bubba", verdict: "nice" }] },
+  {
+    v: 3,
+    entries: [
+      ...["Dusty", "Zooey", "Nelson", "Bailey", "Teddy", "Mo"].map((name) => ({ name, verdict: "nice" as const })),
+      { name: "Harvey", verdict: "naughty" },
+    ],
+  },
 ];
 
 function topUpNiceList() {
