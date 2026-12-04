@@ -16,7 +16,10 @@ export type Commercial = {
   from?: string | null;
   until?: string | null;
   link?: string | null; // optional https link — the TV shows a big QR code to it
+  tag?: string | null; // the small banner above it on the TV; missing = DEFAULT_AD_TAG, "" = no banner
 };
+
+export const DEFAULT_AD_TAG = "📺 A word from the North Pole";
 
 // The wedding is in San Antonio: schedule times are Central time, whatever the
 // server's or a phone's clock says.
@@ -149,6 +152,7 @@ export function editCommercials(b: Record<string, unknown>): string | null {
       body: str((b.add as Record<string, unknown>).body, 300),
       on: true,
       link,
+      ...("tag" in (b.add as Record<string, unknown>) ? { tag: str((b.add as Record<string, unknown>).tag, 60) } : {}),
     });
     save(list);
   }
@@ -163,6 +167,7 @@ export function editCommercials(b: Record<string, unknown>): string | null {
     }
     if (b.body !== undefined) c.body = str(b.body, 300);
     if (b.emoji !== undefined) c.emoji = str(b.emoji, 16);
+    if (b.tag !== undefined) c.tag = str(b.tag, 60);
     if ("link" in b) {
       const l = cleanLink(b.link);
       if (l === undefined) return "Links need to start with https://";
@@ -191,7 +196,7 @@ export function editCommercials(b: Record<string, unknown>): string | null {
 // of the normal screen, then the next one.
 export function currentCommercial(now = Date.now()) {
   const list = listCommercials();
-  const pick = (c: Commercial, until: number) => ({ id: c.id, emoji: c.emoji, title: c.title, body: c.body, link: c.link ?? null, until });
+  const pick = (c: Commercial, until: number) => ({ id: c.id, emoji: c.emoji, title: c.title, body: c.body, link: c.link ?? null, tag: c.tag ?? DEFAULT_AD_TAG, until });
   try {
     const forced = JSON.parse(getSetting("commercial_now") ?? "null") as { id: string; until: number } | null;
     const c = forced && forced.until > now && list.find((x) => x.id === forced.id);

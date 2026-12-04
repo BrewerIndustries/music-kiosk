@@ -15,6 +15,7 @@ type Commercial = {
   from?: string | null;
   until?: string | null;
   link?: string | null; // the TV shows a QR code to it
+  tag?: string | null; // banner above it on the TV; missing = the default
   live?: boolean; // inside its scheduled times right now (missing from an older server)
 };
 type Data = { list: Commercial[]; gapMin?: number; secs?: number; showing: { id: string; until: number } | null };
@@ -86,6 +87,9 @@ export function CommercialsSection({ notify }: { notify: Notify }) {
               <div className="flex items-start gap-3">
                 <div className="text-2xl leading-none">{c.emoji}</div>
                 <div className="min-w-0 flex-1">
+                  {(c.tag ?? DEFAULT_TAG) && (
+                    <div className="text-[10px] font-semibold uppercase tracking-widest text-muted">{c.tag ?? DEFAULT_TAG}</div>
+                  )}
                   <div className="font-semibold">{c.title}</div>
                   {c.body && <div className="mt-0.5 text-xs text-muted">{c.body}</div>}
                   {c.link && (
@@ -142,16 +146,17 @@ export function CommercialsSection({ notify }: { notify: Notify }) {
   );
 }
 
-type Fields = { emoji: string; title: string; body: string; link: string };
+type Fields = { emoji: string; title: string; body: string; link: string; tag: string };
+const DEFAULT_TAG = "📺 A word from the North Pole";
 
 function CommercialForm({
   initial,
   onSave,
   onCancel,
 }: {
-  initial: Omit<Fields, "link"> & { link?: string | null };
+  initial: Omit<Fields, "link" | "tag"> & { link?: string | null; tag?: string | null };
   onSave: (v: Fields) => void; onCancel: () => void }) {
-  const [v, setV] = useState<Fields>({ emoji: initial.emoji, title: initial.title, body: initial.body, link: initial.link ?? "" });
+  const [v, setV] = useState<Fields>({ emoji: initial.emoji, title: initial.title, body: initial.body, link: initial.link ?? "", tag: initial.tag ?? DEFAULT_TAG });
   return (
     <form
       className="space-y-2 rounded-lg bg-bg p-3"
@@ -160,6 +165,16 @@ function CommercialForm({
         onSave(v);
       }}
     >
+      <label className="block text-xs text-muted">
+        Banner on the TV (blank = no banner)
+        <input
+          className="input mt-1 w-full"
+          placeholder="No banner"
+          maxLength={60}
+          value={v.tag}
+          onChange={(e) => setV({ ...v, tag: e.target.value })}
+        />
+      </label>
       <div className="flex gap-2">
         <input className="input w-20 text-center" aria-label="Emoji" maxLength={16} value={v.emoji} onChange={(e) => setV({ ...v, emoji: e.target.value })} />
         <input className="input flex-1" placeholder="Headline" maxLength={80} value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} />

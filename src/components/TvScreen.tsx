@@ -35,6 +35,7 @@ type Commercial = {
   until: number;
   link?: string | null;
   qrSvg?: string | null; // a big QR code to `link`
+  tag?: string | null; // banner above it; "" = none (missing from an older server = the default)
 };
 
 const POLL_MS = 2000;
@@ -283,9 +284,11 @@ function CommercialBreak({ ad }: { ad: Commercial }) {
   const [ms] = useState(() => Math.max(1000, ad.until - Date.now()));
   const text = (
     <>
-      <div className="tv-ad-tag rounded-full px-[2.4vh] py-[0.8vh] text-[2.2vh] font-semibold uppercase tracking-[0.3em]">
-        📺 A word from the North Pole
-      </div>
+      {(ad.tag ?? "📺 A word from the North Pole") && (
+        <div className="tv-ad-tag rounded-full px-[2.4vh] py-[0.8vh] text-[2.2vh] font-semibold uppercase tracking-[0.3em]">
+          {ad.tag ?? "📺 A word from the North Pole"}
+        </div>
+      )}
       <div className={`tv-ad-emoji leading-none ${ad.qrSvg ? "mt-[3vh] text-[13vh]" : "mt-[4vh] text-[18vh]"}`}>{ad.emoji}</div>
       <h1 className={`festive tv-glow mt-[3vh] leading-[1.05] text-gold ${ad.qrSvg ? "text-[8vh]" : "text-[9vh]"}`}>{ad.title}</h1>
       {ad.body && <p className="mt-[2.4vh] max-w-[70vw] text-[4.2vh] leading-snug text-[#f3efe4]">{ad.body}</p>}

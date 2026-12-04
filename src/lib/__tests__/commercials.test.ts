@@ -31,6 +31,14 @@ describe("TV commercials", () => {
     editCommercials({ remove: "photos" });
     expect(listCommercials().map((c) => c.id)).not.toContain("photos");
   });
+  it("the TV banner defaults, can be renamed, and blank means none", () => {
+    editCommercials({ showNow: "pizza" });
+    expect(currentCommercial()?.tag).toBe("📺 A word from the North Pole");
+    editCommercials({ update: "pizza", tag: "  🎅 Santa says  " });
+    expect(currentCommercial()?.tag).toBe("🎅 Santa says");
+    editCommercials({ update: "pizza", tag: "" });
+    expect(currentCommercial()?.tag).toBe("");
+  });
   it("links: https only; the TV gets the link with the commercial", () => {
     expect(editCommercials({ update: "pizza", link: "http://x.com" })).toMatch(/https/);
     expect(editCommercials({ update: "pizza", link: "javascript:alert(1)" })).toMatch(/https/);
