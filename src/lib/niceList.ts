@@ -32,11 +32,25 @@ export function initNiceList() {
     );
   `);
   // Seed once; after that the list is the admin's (deleting everyone stays deleted).
-  if (getSetting("nice_list_seeded")) return;
-  const now = new Date().toISOString();
-  const ins = db().prepare(`INSERT INTO nice_list (id, name, verdict, created_at) VALUES (?, ?, 'nice', ?)`);
-  for (const name of WEDDING_GUESTS) ins.run(crypto.randomUUID(), name, now);
-  setSetting("nice_list_seeded", "1");
+  if (!getSetting("nice_list_seeded")) {
+    const now = new Date().toISOString();
+    const ins = db().prepare(`INSERT INTO nice_list (id, name, verdict, created_at) VALUES (?, ?, 'nice', ?)`);
+    for (const name of WEDDING_GUESTS) ins.run(crypto.randomUUID(), name, now);
+    setSetting("nice_list_seeded", "1");
+  }
+  topUpNiceList();
+}
+
+// Later additions, applied once per list (an already-present name is left as is).
+const NICE_TOP_UPS: { v: number; entries: { name: string; verdict: Verdict }[] }[] = [
+  { v: 2, entries: [{ name: "Maddie", verdict: "naughty" }, { name: "Bubba", verdict: "nice" }] },
+];
+
+function topUpNiceList() {
+  const had = Number(getSetting("nice_list_seed_v") ?? 1);
+  const latest = Math.max(had, ...NICE_TOP_UPS.map((t) => t.v));
+  for (const t of NICE_TOP_UPS) if (t.v > had) for (const e of t.entries) addNice(e.name, e.verdict);
+  if (latest !== had) setSetting("nice_list_seed_v", String(latest));
 }
 
 export function listNice(): NiceEntry[] {
