@@ -14,7 +14,7 @@ export const WEDDING_GUESTS = [
   "Marcos Garcia", "Monica Garcia", "Norma Anderson", "Andrew Avina", "Jennifer Avina",
   "Roland Baiza", "Raquel Baiza", "Conner Chmelka", "Reagan Chmelka", "Lauren Baiza",
   "Danny Casey", "Emily Casey", "Bryce Couch", "Joey Herrera", "Maria Rendon",
-  "Tyler Casey", "Kourtney Casey", "Esther Perez", "David Brewer", "Nancy Brewer",
+  "Tyler Casey", "Kourtney Leija", "Esther Perez", "David Brewer", "Nancy Brewer",
   "Cindy Cornelius", "Matt Ragozzino", "Matt Kistler", "Chris Waterman",
   "Herman Booker", "Alysha Jaramillo", "Johnnie Gordon", "Nzingha Asantewa-Gordon",
   "Ava Abney", "Michael Noyola", "Jesse Gomez", "Belinda Gomez",
@@ -42,21 +42,37 @@ export function initNiceList() {
 }
 
 // Later additions, applied once per list (an already-present name is left as is).
-const NICE_TOP_UPS: { v: number; entries: { name: string; verdict: Verdict }[] }[] = [
+// `was`: a rename only — that entry (verdict kept) gets the new name; if it isn't
+// there (deleted, or a fresh list already seeded with the new name) nothing happens.
+const NICE_TOP_UPS: { v: number; entries: { name: string; verdict: Verdict; was?: string }[] }[] = [
   { v: 2, entries: [{ name: "Maddie", verdict: "naughty" }, { name: "Bubba", verdict: "nice" }] },
   {
     v: 3,
     entries: [
-      ...["Dusty", "Zooey", "Nelson", "Bailey", "Teddy", "Mo"].map((name) => ({ name, verdict: "nice" as const })),
+      ...["Dusty", "Zoey", "Nelson", "Bailey", "Teddy", "Mo"].map((name) => ({ name, verdict: "nice" as const })),
       { name: "Harvey", verdict: "naughty" },
+    ],
+  },
+  {
+    v: 4,
+    entries: [
+      { name: "Zoey", verdict: "nice", was: "Zooey" },
+      { name: "Kourtney Leija", verdict: "nice", was: "Kourtney Casey" },
+      { name: "Rosie", verdict: "naughty" },
     ],
   },
 ];
 
+function applyTopUp(e: { name: string; verdict: Verdict; was?: string }) {
+  if (!e.was) return void addNice(e.name, e.verdict);
+  const old = listNice().find((x) => x.name.toLowerCase() === e.was!.toLowerCase());
+  if (old) updateNice(old.id, { name: e.name });
+}
+
 function topUpNiceList() {
   const had = Number(getSetting("nice_list_seed_v") ?? 1);
   const latest = Math.max(had, ...NICE_TOP_UPS.map((t) => t.v));
-  for (const t of NICE_TOP_UPS) if (t.v > had) for (const e of t.entries) addNice(e.name, e.verdict);
+  for (const t of NICE_TOP_UPS) if (t.v > had) for (const e of t.entries) applyTopUp(e);
   if (latest !== had) setSetting("nice_list_seed_v", String(latest));
 }
 
