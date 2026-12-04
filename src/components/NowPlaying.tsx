@@ -348,14 +348,26 @@ function DevicePicker({
   onPicked: () => void;
 }) {
   const [devices, setDevices] = useState<SpDevice[] | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
 
-  const load = () =>
-    call<{ devices: SpDevice[] }>("GET", "/api/devices")
+  // Never leave the list stuck on "Looking…": give Spotify 12 s, then say so and
+  // offer Try again (a slow or dropped request used to spin forever).
+  const fetchDevices = () => {
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("Spotify didn't answer in time")), 12_000),
+    );
+    Promise.race([call<{ devices: SpDevice[] }>("GET", "/api/devices"), timeout])
       .then((r) => setDevices(r.devices))
-      .catch((e) => notify(e.message));
+      .catch((e) => setFailed(e instanceof Error ? e.message : String(e)));
+  };
+  const load = () => {
+    setDevices(null);
+    setFailed(null);
+    fetchDevices();
+  };
 
   useEffect(() => {
-    load();
+    fetchDevices(); // the list starts out "Looking…" already
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -388,7 +400,15 @@ function DevicePicker({
         Play music on
         <button className="text-accent normal-case tracking-normal" onClick={load}>Refresh</button>
       </div>
-      {devices === null && <div className="p-2 text-sm text-muted">Looking for players…</div>}
+      {devices === null && !failed && <div className="p-2 text-sm text-muted">Looking for players…</div>}
+      {failed && (
+        <div className="p-2 text-sm text-muted">
+          Couldn’t get the players ({failed}).{" "}
+          <button className="text-accent underline" onClick={load}>
+            Try again
+          </button>
+        </div>
+      )}
       {devices !== null && list.length === 0 && (
         <div className="p-2 text-sm text-muted">
           No players found. Open the Spotify app on this device (or another) and hit Refresh.
