@@ -285,7 +285,7 @@ export function Kiosk({ envLabel }: { envLabel: string | null }) {
               </button>
             ))}
           </nav>
-          <VoteQrButton />
+          <VoteQrButton notify={notify} />
         </div>
       </header>
 

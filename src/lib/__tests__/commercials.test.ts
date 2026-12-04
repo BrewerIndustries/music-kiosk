@@ -39,6 +39,16 @@ describe("TV commercials", () => {
     editCommercials({ update: "pizza", tag: "" });
     expect(currentCommercial()?.tag).toBe("");
   });
+  it("Vote for Madi: shown on demand for its own time, never in the rotation or the list", () => {
+    editCommercials({ showNow: "vote-madi", secs: 60 });
+    const ad = currentCommercial();
+    expect(ad).toMatchObject({ id: "vote-madi", title: "Vote for Madi!", link: "https://teenoftheyr.org/2026/madilyn-6dbe" });
+    expect(ad!.until - Date.now()).toBeGreaterThan(55_000);
+    expect(listCommercials().map((c) => c.id)).not.toContain("vote-madi");
+    expect(store.get("commercial_secs")).toBeUndefined(); // the 60 s is for this showing only
+    editCommercials({ stop: true });
+    expect(currentCommercial()?.id).not.toBe("vote-madi");
+  });
   it("links: https only; the TV gets the link with the commercial", () => {
     expect(editCommercials({ update: "pizza", link: "http://x.com" })).toMatch(/https/);
     expect(editCommercials({ update: "pizza", link: "javascript:alert(1)" })).toMatch(/https/);

@@ -1,50 +1,35 @@
 "use client";
-// "Vote for Madi": a header button on the kiosk that fills the screen with a QR
-// code to her Teen of the Year voting page. Tap anywhere (or Esc) to close.
+// "Vote for Madi": a header button on the kiosk that puts a full-screen QR code to
+// her Teen of the Year voting page on the TV screen (/tv) for a minute. Tap again
+// while it's up to take it off.
 import { useEffect, useState } from "react";
-import QRCode from "qrcode";
+import { call } from "@/lib/client";
+import { VOTE_AD_ID, VOTE_SECS } from "@/lib/vote";
+import type { Notify } from "./types";
 
-export const VOTE_URL = "https://teenoftheyr.org/2026/madilyn-6dbe";
-
-export function VoteQrButton() {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button className="btn btn-primary whitespace-nowrap" onClick={() => setOpen(true)}>
-        🗳 <span className="hidden sm:inline">Vote for </span>Madi
-      </button>
-      {open && <VoteQrScreen onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
-function VoteQrScreen({ onClose }: { onClose: () => void }) {
-  const [svg, setSvg] = useState("");
+export function VoteQrButton({ notify }: { notify: Notify }) {
+  const [onTv, setOnTv] = useState(false);
   useEffect(() => {
-    QRCode.toString(VOTE_URL, { type: "svg", margin: 1, errorCorrectionLevel: "M" }).then(setSvg).catch(() => {});
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    if (!onTv) return;
+    const t = setTimeout(() => setOnTv(false), VOTE_SECS * 1000); // the TV drops it then too
+    return () => clearTimeout(t);
+  }, [onTv]);
+
+  const toggle = () =>
+    (onTv ? call("POST", "/api/commercials", { stop: true }) : call("POST", "/api/commercials", { showNow: VOTE_AD_ID, secs: VOTE_SECS }))
+      .then(() => {
+        setOnTv(!onTv);
+        notify(onTv ? "Taken off the TV" : "Vote for Madi is on the TV");
+      })
+      .catch((e) => notify(e.message));
+
   return (
-    <div
-      role="dialog"
-      aria-label="Vote for Madi QR code"
-      className="vote-screen fixed inset-0 z-50 flex flex-col items-center justify-between px-4 pb-6 pt-6 text-center"
-      onClick={onClose}
-    >
-      <h1 className="festive vote-title text-gold">Vote for Madi!</h1>
-      <div className="flex min-h-0 flex-1 items-center justify-center py-4">
-        <div
-          className="aspect-square h-full max-h-[min(70dvh,90vw)] rounded-[3vmin] bg-white p-[2vmin] shadow-2xl [&>svg]:h-full [&>svg]:w-full"
-          dangerouslySetInnerHTML={{ __html: svg }}
-        />
-      </div>
-      <div>
-        <p className="text-[clamp(16px,3vmin,32px)]">📱 Scan with your phone camera to vote</p>
-        <p className="mt-1 break-all text-sm text-muted">{VOTE_URL.replace("https://", "")}</p>
-        <p className="mt-3 text-xs text-muted">Tap anywhere to close</p>
-      </div>
-    </div>
+    <button className={`btn whitespace-nowrap ${onTv ? "" : "btn-primary"}`} onClick={toggle} title="Show the Vote for Madi QR code on the TV">
+      {onTv ? (
+        <>■ <span className="hidden sm:inline">Madi on TV — </span>stop</>
+      ) : (
+        <>🗳 <span className="hidden sm:inline">Vote for </span>Madi</>
+      )}
+    </button>
   );
 }

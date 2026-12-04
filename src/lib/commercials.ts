@@ -3,6 +3,7 @@
 // comes up. Each one is switched on/off (and edited) in Settings ▸ TV commercials.
 // Enabled ones take turns. Stored as JSON in the settings table.
 import { getSetting, setSetting } from "./db";
+import { VOTE_AD_ID, VOTE_URL } from "./vote";
 
 // from / until: optional "HH:MM" times (party time, America/Chicago) — the
 // commercial only joins the rotation between them. Either may be blank; a window
@@ -81,6 +82,17 @@ const SEED: Commercial[] = [
     link: "https://app.wedding.studio/albums/IqyhgQu9Jl?direct=1",
   },
 ];
+
+// Put on the TV by the kiosk's "Vote for Madi" button; never in the rotation.
+const VOTE_AD: Commercial = {
+  id: VOTE_AD_ID,
+  emoji: "🗳👑",
+  title: "Vote for Madi!",
+  body: "Scan with your phone camera to vote for Madi for Teen of the Year.",
+  on: false,
+  link: VOTE_URL,
+  tag: "🗳 Teen of the Year",
+};
 
 // A fresh copy each time: edits change the copy and save it, never the defaults.
 const seed = () => SEED.map((c) => ({ ...c }));
@@ -182,11 +194,14 @@ export function editCommercials(b: Record<string, unknown>): string | null {
     save(list);
   }
   if (typeof b.remove === "string") save(list.filter((x) => x.id !== b.remove));
-  if (typeof b.showNow === "string" && list.some((x) => x.id === b.showNow))
-    setSetting("commercial_now", JSON.stringify({ id: b.showNow, until: Date.now() + commercialTiming().secs * 1000 }));
+  if (typeof b.showNow === "string" && (b.showNow === VOTE_AD_ID || list.some((x) => x.id === b.showNow))) {
+    // Optional `secs` for this one showing (the vote QR stays up longer).
+    const secs = typeof b.secs === "number" && b.showNow === VOTE_AD_ID ? Math.max(5, Math.min(300, Math.round(b.secs))) : commercialTiming().secs;
+    setSetting("commercial_now", JSON.stringify({ id: b.showNow, until: Date.now() + secs * 1000 }));
+  }
   if (b.stop === true) setSetting("commercial_now", null);
   if (typeof b.gapMin === "number") setSetting("commercial_gap_min", String(Math.max(1, Math.min(60, Math.round(b.gapMin)))));
-  if (typeof b.secs === "number") setSetting("commercial_secs", String(Math.max(5, Math.min(120, Math.round(b.secs)))));
+  if (typeof b.secs === "number" && b.showNow === undefined) setSetting("commercial_secs", String(Math.max(5, Math.min(120, Math.round(b.secs)))));
   return null;
 }
 
@@ -199,7 +214,7 @@ export function currentCommercial(now = Date.now()) {
   const pick = (c: Commercial, until: number) => ({ id: c.id, emoji: c.emoji, title: c.title, body: c.body, link: c.link ?? null, tag: c.tag ?? DEFAULT_AD_TAG, until });
   try {
     const forced = JSON.parse(getSetting("commercial_now") ?? "null") as { id: string; until: number } | null;
-    const c = forced && forced.until > now && list.find((x) => x.id === forced.id);
+    const c = forced && forced.until > now && (forced.id === VOTE_AD_ID ? VOTE_AD : list.find((x) => x.id === forced.id));
     if (c) return pick(c, forced.until);
   } catch {}
   const on = list.filter((c) => c.on && inWindow(c, now));
