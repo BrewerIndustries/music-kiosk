@@ -29,14 +29,18 @@ describe("Spotify rate limit", () => {
     await expect(api("GET", "/me/player/devices")).rejects.toThrow(/wait/);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
-  it("waits at least 10 s even if Spotify says less, and at most 10 min", async () => {
+  it("waits at least 10 s even if Spotify says less, and at most a day", async () => {
     fetchMock.mockResolvedValueOnce(res(429, { "retry-after": "1" }));
     await api("GET", "/me/player").catch(() => {});
     expect(spotifyCooldownMs()).toBeGreaterThan(9_000);
     _resetSpotifyCooldown();
-    fetchMock.mockResolvedValueOnce(res(429, { "retry-after": "86400" }));
+    fetchMock.mockResolvedValueOnce(res(429, { "retry-after": "27332" }));
     await api("GET", "/me/player").catch(() => {});
-    expect(spotifyCooldownMs()).toBeLessThanOrEqual(600_000);
+    expect(spotifyCooldownMs()).toBeGreaterThan(27_000_000); // the full 7.6 h
+    _resetSpotifyCooldown();
+    fetchMock.mockResolvedValueOnce(res(429, { "retry-after": "999999" }));
+    await api("GET", "/me/player").catch(() => {});
+    expect(spotifyCooldownMs()).toBeLessThanOrEqual(86_400_000);
   });
   it("normal answers still work", async () => {
     fetchMock.mockResolvedValueOnce(res(200, {}, JSON.stringify({ devices: [] })));

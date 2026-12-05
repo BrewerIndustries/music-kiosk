@@ -125,6 +125,14 @@ export function spotifyDiag() {
   };
 }
 
+// "in 45 s", "in 12 min", or "at 4:18 AM" (party time) for long waits.
+function waitText(ms: number) {
+  if (ms < 90_000) return `in ${Math.ceil(ms / 1000)} s`;
+  if (ms < 90 * 60_000) return `in ${Math.ceil(ms / 60_000)} min`;
+  const at = new Date(Date.now() + ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" });
+  return `at ${at} (Spotify's limit)`;
+}
+
 // Set when Spotify answers 429; every call waits it out (see api()).
 let cooldownUntil = 0;
 export function spotifyCooldownMs(now = Date.now()) {
@@ -150,7 +158,7 @@ export async function api<T>(
   // Rate limited: don't call Spotify at all until it said we may. Retrying early
   // (every poll from the kiosk and the TV woke the engine) kept the limit going.
   const wait = spotifyCooldownMs();
-  if (wait > 0) throw new SpotifyError(429, `Spotify asked us to wait — try again in ${Math.ceil(wait / 1000)} s`, `${method} ${path}`);
+  if (wait > 0) throw new SpotifyError(429, `Spotify asked us to wait — try again ${waitText(wait)}`, `${method} ${path}`);
 
   for (let attempt = 0; attempt < 2; attempt++) {
     recentCalls.push(Date.now());
@@ -171,12 +179,14 @@ export async function api<T>(
       continue;
     }
     if (res.status === 429) {
-      // Honour Retry-After (at least 10 s, at most 10 min) for every call, then fail.
+      // Honour Retry-After in full (at least 10 s, at most a day) for every call, then
+      // fail. Spotify can ban for hours; poking it every 10 min risked extending that.
+      // Connecting Spotify again clears the wait (exchangeCode), to try early by hand.
       last429 = { at: new Date().toISOString(), endpoint: `${method} ${path}`, retryAfter: res.headers.get("retry-after") };
       const secs = Number(res.headers.get("retry-after"));
-      const ms = Math.min(600_000, Math.max(10_000, Number.isFinite(secs) ? secs * 1000 : 0));
+      const ms = Math.min(86_400_000, Math.max(10_000, Number.isFinite(secs) ? secs * 1000 : 0));
       cooldownUntil = Date.now() + ms;
-      throw new SpotifyError(429, `Spotify asked us to wait — try again in ${Math.ceil(ms / 1000)} s`, `${method} ${path}`);
+      throw new SpotifyError(429, `Spotify asked us to wait — try again ${waitText(ms)}`, `${method} ${path}`);
     }
     if (res.status === 204 || res.status === 202) return null;
     const text = await res.text();
