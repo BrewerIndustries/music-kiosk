@@ -18,7 +18,14 @@ export interface Env {
   SOUNDBOARD?: Fetcher;
   EMAIL?: { send: (msg: unknown) => Promise<unknown> };
   MAILER?: { send: (msg: unknown) => Promise<void> };
+  CF_VERSION_METADATA?: { id: string }; // this deploy's version (code + secrets)
 }
+
+// The Worker in front switches to a new deploy at once, but the Durable Object
+// kept running the old code (and old secrets) for minutes. Each request carries
+// the front's version; an object on an older one resets itself and the request is
+// sent again to a fresh object on the new code.
+const VERSION_HEADER = "x-kiosk-version";
 
 // Email goes out from the Worker: a Durable Object's own send_email binding only
 // reaches verified Email Routing addresses. Reachable only over the MAILER binding.
@@ -41,6 +48,11 @@ export class KioskObject extends DurableObject<Env> {
   }
 
   async fetch(request: Request): Promise<Response> {
+    const want = request.headers.get(VERSION_HEADER);
+    const mine = this.env.CF_VERSION_METADATA?.id;
+    if (want && mine && want !== mine) this.ctx.abort(`newer version deployed (${want})`);
+    // Which deploy answered (front = the Worker, object = this Durable Object).
+    if (new URL(request.url).pathname === "/api/version") return Response.json({ front: want, object: mine ?? null });
     ensureEngine();
     return route(request);
   }
@@ -65,7 +77,21 @@ export default {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/")) {
       if (crossOriginWrite(request, url)) return Response.json({ error: "cross-origin request refused" }, { status: 403 });
-      return env.KIOSK.get(env.KIOSK.idFromName("kiosk")).fetch(request);
+      const version = env.CF_VERSION_METADATA?.id;
+      if (!version) return env.KIOSK.get(env.KIOSK.idFromName("kiosk")).fetch(request);
+      const send = (r: Request) => {
+        const req = new Request(r);
+        req.headers.set(VERSION_HEADER, version);
+        return env.KIOSK.get(env.KIOSK.idFromName("kiosk")).fetch(req);
+      };
+      const again = request.clone(); // the body can only be sent once
+      try {
+        return await send(request);
+      } catch (e) {
+        // An old object reset itself (see KioskObject.fetch): once more, on the new code.
+        if (!String(e).includes("newer version deployed")) throw e;
+        return send(again);
+      }
     }
     return env.ASSETS.fetch(request);
   },
