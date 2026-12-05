@@ -62,8 +62,8 @@ const SEED: Commercial[] = [
   {
     id: "pizza",
     emoji: "🍕",
-    title: "Late-night pizza at 9:30!",
-    body: "Hot pizza lands at 9:30 PM. Keep rolling those dice — fuel is on the way.",
+    title: "Late-night pizza at 9:00!",
+    body: "Hot pizza lands at 9:00 PM. Keep rolling those dice — fuel is on the way.",
     on: true,
   },
   {
@@ -109,8 +109,11 @@ const seed = () => SEED.map((c) => ({ ...c }));
 
 // Commercials added to SEED after a kiosk already saved its own list are topped
 // up once (by id), so an edited list still gets them — and a deleted one stays gone.
-const SEED_VERSION = 3;
+const SEED_VERSION = 4;
 const ADDED_IN: Record<string, number> = { casino: 2, photos: 2, uber: 3 };
+// v4: pizza moved from 9:30 to 9:00 PM (only text the admin hasn't already changed).
+const PIZZA_930 = ["Late-night pizza at 9:30!", "Hot pizza lands at 9:30 PM. Keep rolling those dice — fuel is on the way."];
+const PIZZA_900 = ["Late-night pizza at 9:00!", "Hot pizza lands at 9:00 PM. Keep rolling those dice — fuel is on the way."];
 
 export function listCommercials(): Commercial[] {
   const raw = getSetting("commercials");
@@ -126,6 +129,9 @@ export function listCommercials(): Commercial[] {
   if (had < SEED_VERSION) {
     for (const c of seed())
       if ((ADDED_IN[c.id] ?? 1) > had && !list.some((x) => x.id === c.id)) list.push(c);
+    const pizza = had < 4 ? list.find((x) => x.id === "pizza") : undefined;
+    if (pizza?.title === PIZZA_930[0]) pizza.title = PIZZA_900[0];
+    if (pizza?.body === PIZZA_930[1]) pizza.body = PIZZA_900[1];
     save(list);
   }
   return list;

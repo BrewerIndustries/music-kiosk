@@ -127,4 +127,11 @@ describe("TV commercials", () => {
     editCommercials({ update: "pizza", until: "" });
     expect(listCommercials().find((c) => c.id === "pizza")?.until).toBeNull();
   });
+  it("v4 moves the saved pizza ad from 9:30 to 9:00 PM", () => {
+    store.set("commercials", JSON.stringify([{ id: "pizza", emoji: "🍕", title: "Late-night pizza at 9:30!", body: "Hot pizza lands at 9:30 PM. Keep rolling those dice — fuel is on the way.", on: true }]));
+    store.set("commercials_seed_v", "3");
+    const p = listCommercials().find((c) => c.id === "pizza")!;
+    expect(p.title).toBe("Late-night pizza at 9:00!");
+    expect(p.body).toMatch(/9:00 PM/);
+  });
 });
