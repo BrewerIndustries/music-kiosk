@@ -30,7 +30,18 @@ export function clientConfig() {
   return { clientId, clientSecret, redirectUri, configured: Boolean(clientId && clientSecret) };
 }
 
+// Tokens belong to the Spotify app (client ID) that issued them. After switching
+// apps (SPOTIFY_CLIENT_ID changed — e.g. the old one got rate-limited) the old
+// sign-in is useless and would keep using the old app, so drop it and ask to
+// connect again. Sign-ins from before this was recorded count as stale.
+function dropStaleTokens() {
+  const { clientId } = clientConfig();
+  if (!clientId || !getSetting("spotify_refresh_token")) return;
+  if (getSetting("spotify_token_client") !== clientId) disconnect();
+}
+
 export function isConnected(): boolean {
+  dropStaleTokens();
   return Boolean(getSetting("spotify_refresh_token"));
 }
 
@@ -55,23 +66,26 @@ async function tokenRequest(body: Record<string, string>) {
   setSetting("spotify_access_token", json.access_token);
   setSetting("spotify_expires_at", String(Date.now() + (json.expires_in - 60) * 1000));
   if (json.refresh_token) setSetting("spotify_refresh_token", json.refresh_token);
+  setSetting("spotify_token_client", clientId);
   return json.access_token;
 }
 
 export async function exchangeCode(code: string) {
+  cooldownUntil = 0; // a fresh sign-in (maybe a new app) starts without the old wait
   await tokenRequest({ grant_type: "authorization_code", code, redirect_uri: clientConfig().redirectUri });
   const me = await api<{ id: string; display_name: string; product: string }>("GET", "/me");
   setSetting("spotify_user", JSON.stringify({ id: me?.id, name: me?.display_name, product: me?.product }));
 }
 
 export function disconnect() {
-  for (const k of ["spotify_access_token", "spotify_refresh_token", "spotify_expires_at", "spotify_user", "spotify_scope"])
+  for (const k of ["spotify_access_token", "spotify_refresh_token", "spotify_expires_at", "spotify_user", "spotify_scope", "spotify_token_client"])
     setSetting(k, null);
 }
 
 let refreshing: Promise<string> | null = null;
 
 export async function accessToken(): Promise<string> {
+  dropStaleTokens();
   const token = getSetting("spotify_access_token");
   const expiresAt = Number(getSetting("spotify_expires_at") ?? 0);
   if (token && Date.now() < expiresAt) return token;
