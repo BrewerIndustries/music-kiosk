@@ -71,7 +71,7 @@ async function tokenRequest(body: Record<string, string>) {
 }
 
 export async function exchangeCode(code: string) {
-  cooldownUntil = 0; // a fresh sign-in (maybe a new app) starts without the old wait
+  setCooldown(0); // a fresh sign-in (maybe a new app) starts without the old wait
   await tokenRequest({ grant_type: "authorization_code", code, redirect_uri: clientConfig().redirectUri });
   const me = await api<{ id: string; display_name: string; product: string }>("GET", "/me");
   setSetting("spotify_user", JSON.stringify({ id: me?.id, name: me?.display_name, product: me?.product }));
@@ -134,8 +134,14 @@ function waitText(ms: number) {
 }
 
 // Set when Spotify answers 429; every call waits it out (see api()).
-let cooldownUntil = 0;
+// Kept in storage too, so a restart (every deploy) doesn't forget it and poke Spotify.
+let cooldownUntil: number | null = null;
+function setCooldown(until: number) {
+  cooldownUntil = until;
+  setSetting("spotify_cooldown_until", until ? String(until) : null);
+}
 export function spotifyCooldownMs(now = Date.now()) {
+  cooldownUntil ??= Number(getSetting("spotify_cooldown_until") ?? 0) || 0;
   return Math.max(0, cooldownUntil - now);
 }
 export function _resetSpotifyCooldown() {
@@ -185,7 +191,7 @@ export async function api<T>(
       last429 = { at: new Date().toISOString(), endpoint: `${method} ${path}`, retryAfter: res.headers.get("retry-after") };
       const secs = Number(res.headers.get("retry-after"));
       const ms = Math.min(86_400_000, Math.max(10_000, Number.isFinite(secs) ? secs * 1000 : 0));
-      cooldownUntil = Date.now() + ms;
+      setCooldown(Date.now() + ms);
       throw new SpotifyError(429, `Spotify asked us to wait — try again ${waitText(ms)}`, `${method} ${path}`);
     }
     if (res.status === 204 || res.status === 202) return null;
