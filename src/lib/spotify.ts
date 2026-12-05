@@ -108,6 +108,23 @@ export class SpotifyError extends Error {
   }
 }
 
+// What Spotify has been saying, for GET /api/version (no secrets): calls made in
+// the last minute, and the last 429 with Spotify's own Retry-After.
+const recentCalls: number[] = [];
+let last429: { at: string; endpoint: string; retryAfter: string | null } | null = null;
+export function spotifyDiag() {
+  const now = Date.now();
+  while (recentCalls.length && now - recentCalls[0] > 60_000) recentCalls.shift();
+  return {
+    connected: Boolean(getSetting("spotify_refresh_token")),
+    signInFromThisApp: getSetting("spotify_token_client") === clientConfig().clientId,
+    clientIdLength: clientConfig().clientId.length,
+    callsLastMinute: recentCalls.length,
+    waitingSeconds: Math.ceil(spotifyCooldownMs(now) / 1000),
+    last429,
+  };
+}
+
 // Set when Spotify answers 429; every call waits it out (see api()).
 let cooldownUntil = 0;
 export function spotifyCooldownMs(now = Date.now()) {
@@ -136,6 +153,8 @@ export async function api<T>(
   if (wait > 0) throw new SpotifyError(429, `Spotify asked us to wait — try again in ${Math.ceil(wait / 1000)} s`, `${method} ${path}`);
 
   for (let attempt = 0; attempt < 2; attempt++) {
+    recentCalls.push(Date.now());
+    if (recentCalls.length > 2000) recentCalls.splice(0, 1000);
     const res = await fetch(url, {
       method,
       headers: {
@@ -153,6 +172,7 @@ export async function api<T>(
     }
     if (res.status === 429) {
       // Honour Retry-After (at least 10 s, at most 10 min) for every call, then fail.
+      last429 = { at: new Date().toISOString(), endpoint: `${method} ${path}`, retryAfter: res.headers.get("retry-after") };
       const secs = Number(res.headers.get("retry-after"));
       const ms = Math.min(600_000, Math.max(10_000, Number.isFinite(secs) ? secs * 1000 : 0));
       cooldownUntil = Date.now() + ms;

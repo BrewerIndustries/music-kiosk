@@ -11,6 +11,7 @@ import { ensureEngine, runTick, attachAlarms } from "@/lib/engine";
 import { attachMailer } from "@/lib/mail";
 import { attachSoundboard } from "@/lib/soundboard";
 import { route } from "./router";
+import { spotifyDiag } from "@/lib/spotify";
 
 export interface Env {
   KIOSK: DurableObjectNamespace<KioskObject>;
@@ -52,7 +53,7 @@ export class KioskObject extends DurableObject<Env> {
     const mine = this.env.CF_VERSION_METADATA?.id;
     if (want && mine && want !== mine) this.ctx.abort(`newer version deployed (${want})`);
     // Which deploy answered (front = the Worker, object = this Durable Object).
-    if (new URL(request.url).pathname === "/api/version") return Response.json({ front: want, object: mine ?? null });
+    if (new URL(request.url).pathname === "/api/version") return Response.json({ front: want, object: mine ?? null, spotify: spotifyDiag() });
     ensureEngine();
     return route(request);
   }

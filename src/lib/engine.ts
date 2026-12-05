@@ -20,7 +20,8 @@ const VOLUME_SYNC_QUIET_MS = 6000;
 const RESUME_MAX_AGE_MS = 6 * 60 * 60_000; // offer to resume playback lost up to 6 h ago
 const FADE_STEP_MS = 200;
 const IDLE_POLL_MS = 60_000; // engine poll with nothing playing and no kiosk page open
-const STALE_SNAPSHOT_MS = 2500; // a polling page wakes the engine if its data is older
+const MIN_POLL_MS = 1500; // fastest the engine reads Spotify
+const STALE_SNAPSHOT_MS = 4000; // a polling page wakes the engine if its data is older
 
 type EngineState = {
   started: boolean;
@@ -384,7 +385,7 @@ export async function startPlaylist(uri: string, deviceId: string | undefined, p
 // keep re-reading Spotify quickly for a few seconds: it takes a beat to report a
 // play/pause/skip, and the UI should catch it the moment it does.
 const BURST_MS = 3000;
-const BURST_POLL_MS = 400;
+const BURST_POLL_MS = 1500;
 export function poke() {
   const s = state();
   s.upcomingStale = true;
@@ -571,6 +572,9 @@ async function tickBody() {
     s.error = message;
     delay = e instanceof SpotifyError && e.status === 429 ? Math.max(10_000, spotifyCooldownMs()) : 3000;
   }
+  // Go easy on Spotify's rate limit (a new developer app's is low): never poll
+  // faster than MIN_POLL_MS, whatever the decision asked for.
+  delay = Math.max(delay, MIN_POLL_MS);
   if (spotifyCooldownMs() > 0) delay = Math.max(delay, spotifyCooldownMs()); // no burst while rate limited
   else if (Date.now() < (s.burstUntil ?? 0)) delay = Math.min(delay, BURST_POLL_MS);
   // Nothing playing and no kiosk page open: check in once a minute instead.
